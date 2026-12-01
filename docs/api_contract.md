@@ -1,0 +1,379 @@
+# HBntory - API Contract
+
+## 1. Overview
+
+HBntory uses Flask for the Backoffice, AI Query Service,
+and Client Web Interface.
+
+The Backoffice uses server-side rendering, HTML forms,
+and session-based authentication.
+
+HTTP API communication uses REST and JSON.
+The AI agent communicates with the Product MCP Server
+using the MCP protocol.
+
+## 2. Service Configuration
+
+| Service | Port |
+|---|---|
+| Client Web | 3000 |
+| Backoffice | 5000 |
+| External Product API | 5001 |
+| AI Query Service | 8000 |
+
+The database uses PostgreSQL and SQLAlchemy.
+
+## 3. Backoffice Endpoints
+
+### Authentication
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | /auth/login | Public | Display login page |
+| POST | /auth/login | Public | Authenticate a user |
+| POST | /auth/logout | Authenticated | End user session |
+
+#### POST /auth/login
+
+Form fields:
+
+| Field | Type | Required |
+|---|---|---|
+| username | String | Yes |
+| password | String | Yes |
+
+Successful authentication creates a session cookie
+and redirects the user to the appropriate interface.
+
+Invalid credentials or deleted accounts return 401.
+
+#### POST /auth/logout
+
+Clears the authenticated session and redirects
+the user to the login page.
+
+Public registration is not supported.
+
+### User Management
+
+All endpoints require admin authorization.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /users | Display users |
+| GET | /users/create | Display user creation form |
+| POST | /users/create | Create a common user |
+| GET | /users/{id}/edit | Display user edit form |
+| POST | /users/{id}/edit | Update user information or branch |
+| POST | /users/{id}/password | Change user password |
+| POST | /users/{id}/delete | Soft-delete a user |
+
+#### POST /users/create
+
+Form fields:
+
+| Field | Type | Required |
+|---|---|---|
+| username | String | Yes |
+| password | String | Yes |
+| branch_id | Integer | Yes |
+
+#### POST /users/{id}/edit
+
+Form fields:
+
+| Field | Type | Required |
+|---|---|---|
+| username | String | Yes |
+| branch_id | Integer | Yes |
+
+#### POST /users/{id}/password
+
+Form fields:
+
+| Field | Type | Required |
+|---|---|---|
+| password | String | Yes |
+
+#### POST /users/{id}/delete
+
+Sets is_deleted to true without removing the database record.
+
+#### Rules
+
+- Only one administrator named admin is allowed.
+- New accounts are assigned the user role automatically.
+- Common users must belong to exactly one existing branch.
+- Usernames must be unique and non-empty.
+- Passwords must be securely hashed before storage.
+- Password hashes must never be displayed.
+- Deleted users cannot authenticate or access protected routes.
+- The admin account cannot be deleted or renamed.
+- Additional admin accounts cannot be created.
+- Existing stock records remain unchanged after user deletion.
+- Successful form submissions redirect to the user list.
+- Invalid branch IDs return 404.
+- Duplicate usernames return 409.
+- Invalid form fields return 422.
+- Passwords must be non-empty.
+- The admin account cannot be assigned to a branch
+  or converted into a common user.
+
+### Branches
+
+Branch information is retrieved from the database
+when rendering user creation and modification forms.
+
+Branches are initialized through seed data.
+
+The admin selects an existing branch when creating
+or modifying a common user.
+
+Branch creation, modification, and deletion are not supported.
+
+### Stock Management
+
+All endpoints require common user authorization.
+
+| Method | Endpoint | Description |
+|---|---|---|
+| GET | /stock | Display stock in the assigned branch |
+| GET | /stock/{product_id} | Display available product quantity |
+| POST | /stock/add | Add stock |
+| POST | /stock/remove | Remove stock |
+
+#### POST /stock/add
+
+Form fields:
+
+| Field | Type | Required |
+|---|---|---|
+| product_id | Integer | Yes |
+| quantity | Integer | Yes |
+
+#### POST /stock/remove
+
+Form fields:
+
+| Field | Type | Required |
+|---|---|---|
+| product_id | Integer | Yes |
+| quantity | Integer | Yes |
+
+#### Rules
+
+- The interface displays the user's assigned branch.
+- Requested quantities must be positive integers.
+- Product IDs must exist in the external Product API.
+- The branch is determined from the authenticated user.
+- Users cannot specify or manage another branch.
+- Each branch and product pair has at most one stock record.
+- Stock quantities cannot become negative.
+- Stock updates must be atomic.
+- Only products with positive quantities appear in the stock list.
+- An existing product without stock has a quantity of zero.
+- Removing more than the available quantity returns 409.
+- Unknown products return 404.
+- Invalid quantities return 422.
+- Admin users cannot access stock management endpoints.
+- Successful stock updates redirect to the stock list.
+
+### Product Integration
+
+The Backoffice retrieves product information from
+the external Product API using HTTP GET requests.
+
+Product information is displayed in stock pages
+and product selection forms.
+
+Product details must not be stored in the local database.
+
+Unknown products return 404.
+
+External Product API connection failures return 503.
+
+## 4. Internal Stock API
+
+### GET /internal/stock
+
+Access: Authorized internal services only.
+
+Authentication:
+
+Authorization: Bearer <service_token>
+
+Optional query parameters:
+
+| Parameter | Type | Description |
+|---|---|---|
+| product_id | Integer | Filter stock by product |
+| branch_id | Integer | Filter stock by branch |
+
+Response (200):
+
+```json
+[
+  {
+    "branch_id": 1,
+    "branch_name": "Branch A",
+    "product_id": 5,
+    "quantity": 10
+  },
+  {
+    "branch_id": 2,
+    "branch_name": "Branch B",
+    "product_id": 5,
+    "quantity": 4
+  }
+]
+```
+
+#### Rules
+
+- The endpoint provides read-only stock access.
+- A valid service token is required.
+- Without filters, available stock across all branches is returned.
+- When both filters are provided, both must match.
+- Only positive stock quantities are returned.
+- No matching stock returns an empty array.
+- User information is not exposed.
+- Stock modification is not allowed.
+
+## 5. Product MCP Server
+
+The Product MCP Server connects the AI agent
+to the external Product API.
+
+| Tool | Input | Output |
+|---|---|---|
+| list_products | None | Product list |
+| get_product | product_id | Product details |
+
+#### Rules
+
+- Product information comes from the external Product API.
+- Product information is not stored locally.
+- Unknown products and connection failures must return
+  clear error information.
+
+Product response fields follow the external Product API.
+
+## 6. AI Query Service
+
+### POST /api/ask
+
+Access: Public.
+
+Content-Type: application/json
+
+Request:
+
+```json
+{
+  "question": "Which branch has product X?"
+}
+```
+
+Response (200):
+
+```json
+{
+  "answer": "Product X is available in Branch A."
+}
+```
+
+### Supported Questions
+
+- Product details.
+- Product availability across branches.
+- Available products in a specific branch.
+- Branch recommendations for a shopping list
+  with requested quantities.
+
+### Rules
+
+- Authentication is not required.
+- The question must be a non-empty string.
+- Each question is processed independently.
+- Conversation history is not stored.
+- Product information is retrieved through MCP tools.
+- Stock information is retrieved through the Internal Stock API.
+- Answers must be based on actual data.
+- Unknown products and unsupported questions receive
+  clear responses.
+- Unavailable information must be reported.
+- Invalid input returns 422.
+- Service failures return 503 when an answer
+  cannot be generated.
+
+## 7. Authentication and Authorization
+
+Backoffice authentication uses session cookies.
+
+Internal service authentication uses a separate service token.
+
+| Operation | Admin | Common User | Public |
+|---|---|---|---|
+| Login | Yes | Yes | Yes |
+| Logout | Yes | Yes | No |
+| Manage users | Yes | No | No |
+| Manage stock | No | Own branch only | No |
+| Ask AI questions | Yes | Yes | Yes |
+
+The Internal Stock API is accessible only
+to authorized internal services.
+
+### Authorization Rules
+
+- Authorization must be enforced by the backend.
+- Protected routes verify the current user's identity,
+  role, branch, and deletion status.
+- Anonymous Backoffice requests redirect to the login page.
+- Unauthorized operations return 403.
+- Deleted users cannot access protected routes.
+- Passwords must never be stored as plain text.
+- State-changing HTML forms must use CSRF protection.
+- Session cookies must use HttpOnly and SameSite protection.
+- The session must be cleared on logout.
+
+## 8. Status Codes and Error Responses
+
+| Status Code | Description |
+|---|---|
+| 200 | Successful request |
+| 303 | Redirect after form submission |
+| 400 | Malformed request |
+| 401 | Invalid or missing authentication |
+| 403 | Insufficient permissions |
+| 404 | Resource not found |
+| 409 | Duplicate username or insufficient stock |
+| 422 | Invalid input |
+| 500 | Internal server error |
+| 503 | External service unavailable |
+
+Backoffice errors are displayed through HTML responses
+with the appropriate HTTP status code.
+
+REST API errors use the following JSON structure:
+
+```json
+{
+  "error": {
+    "code": "SERVICE_UNAVAILABLE",
+    "message": "The requested service is unavailable."
+  }
+}
+```
+
+| Error Code | HTTP Status |
+|---|---|
+| BAD_REQUEST | 400 |
+| UNAUTHORIZED | 401 |
+| FORBIDDEN | 403 |
+| NOT_FOUND | 404 |
+| VALIDATION_ERROR | 422 |
+| INTERNAL_ERROR | 500 |
+| SERVICE_UNAVAILABLE | 503 |
+
+Error responses must not expose passwords, tokens,
+or sensitive internal information.
