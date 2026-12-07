@@ -3,10 +3,10 @@ from database import db
 class User(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     username = db.Column(db.String(80), unique=True, nullable=False)
-    password_hash = db.Column(db.String(128), nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
     # The nulllabel it true so can make sure the admin can't be under any branch
     branchID = db.Column(db.Integer, db.ForeignKey('branch.id'), nullable=True)
-    softDelete = db.Column(db.Boolean, default=False, nullable=False)
+    is_deleted = db.Column(db.Boolean, default=False, nullable=False)
     role = db.Column(db.String(50), default='store_manager', nullable=False)  # Add a role column to distinguish between admin and regular users
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp(), nullable=False)
     updated_at = db.Column(db.DateTime, default=db.func.current_timestamp(), onupdate=db.func.current_timestamp(), nullable=False)
