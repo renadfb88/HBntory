@@ -17,7 +17,7 @@ ph = PasswordHasher()
 
 PRODUCT_API_URL = os.getenv(
     "PRODUCT_API_URL",
-    "http://localhost:5001/api/v1"
+    "http://localhost:5001"
 ).rstrip("/")
 
 LOW_STOCK_THRESHOLD = 5
@@ -334,7 +334,7 @@ def create_user():
 
 # 04 - Update user information
 
-@routes.route("/users/<int:user_id>", methods=["PATCH"])
+@routes.route("/users/<int:user_id>", methods=["POST"])
 @role_required("admin")
 def update_user(user_id):
 
@@ -423,7 +423,7 @@ def update_user(user_id):
 
 @routes.route(
     "/users/<int:user_id>/password",
-    methods=["PATCH"]
+    methods=["POST"]
 )
 @role_required("admin")
 def change_password(user_id):
@@ -461,7 +461,7 @@ def change_password(user_id):
 
 # 06 - Soft delete user
 
-@routes.route("/users/<int:user_id>", methods=["DELETE"])
+@routes.route("/users/<int:user_id>", methods=["POST"])
 @role_required("admin")
 def delete_user(user_id):
 
