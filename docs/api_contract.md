@@ -9,8 +9,10 @@ The Backoffice uses server-side rendering, HTML forms,
 and session-based authentication.
 
 HTTP API communication uses REST and JSON.
-The AI agent communicates with the Product MCP Server
-using the MCP protocol.
+The AI agent uses Ollama and communicates with the MCP Server
+using the MCP protocol over STDIO.
+The MCP Server accesses the external Product API and
+the Internal Stock API.
 
 ## 2. Service Configuration
 
@@ -239,20 +241,28 @@ Response (200):
 - User information is not exposed.
 - Stock modification is not allowed.
 
-## 5. Product MCP Server
+## 5. MCP Server
 
-The Product MCP Server connects the AI agent
-to the external Product API.
+The MCP Server connects the AI agent to the external
+Product API and the Internal Stock API.
 
 | Tool | Input | Output |
 |---|---|---|
 | list_products | None | Product list |
 | get_product | product_id (String/SKU) | Product details |
+| search_products | query (String) | Matching products |
+| get_product_stock | product_id (String/SKU) | Stock across branches |
+| get_branch_stock | branch_id (Optional Integer) | Available branch stock |
 
 #### Rules
 
 - Product information comes from the external Product API.
 - Product information is not stored locally.
+- Stock information is retrieved from GET /internal/stock.
+- Internal Stock API requests require a Bearer service token.
+- All MCP tools provide read-only access.
+- The MCP Server cannot modify stock or access user data.
+- Stock API connection failures must return clear error information.
 - Unknown products and connection failures must return
   clear error information.
 
@@ -297,7 +307,8 @@ Response (200):
 - Each question is processed independently.
 - Conversation history is not stored.
 - Product information is retrieved through MCP tools.
-- Stock information is retrieved through the Internal Stock API.
+- Stock information is retrieved through MCP tools.
+- The AI agent does not access the database or Backoffice directly.
 - Answers must be based on actual data.
 - Unknown products and unsupported questions receive
   clear responses.
