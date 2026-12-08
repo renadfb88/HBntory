@@ -206,7 +206,7 @@ Optional query parameters:
 
 | Parameter | Type | Description |
 |---|---|---|
-| product_id | Integer | Filter stock by product |
+| product_id | String | Filter stock by product |
 | branch_id | Integer | Filter stock by branch |
 
 Response (200):

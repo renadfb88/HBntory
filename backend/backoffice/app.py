@@ -6,6 +6,7 @@ from routes import routes
 from database import db
 from flask_migrate import Migrate
 import models
+from routes import routes, internal_routes
 
 
 app = Flask(
@@ -19,6 +20,7 @@ app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 app.config["SESSION_COOKIE_HTTPONLY"] = True
 app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///hbntory.db"
+app.register_blueprint(internal_routes)
 
 CSRFProtect(app)
 

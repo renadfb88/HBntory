@@ -9,9 +9,33 @@ from argon2 import PasswordHasher
 from database import db
 from models import User, Branch, Stock
 from auth import role_required
+import hmac
 
 
 routes = Blueprint("routes", __name__, url_prefix="/api")
+internal_routes = Blueprint(
+    "internal_routes",
+    __name__,
+    url_prefix="/internal"
+)
+
+# chevk the authentication token for internal service communication
+def verify_service_token():
+    expected_token = os.getenv("INTERNAL_SERVICE_TOKEN")
+
+    authorization = request.headers.get("Authorization", "")
+    scheme, _, token = authorization.partition(" ")
+
+    if not expected_token:
+        return False
+
+    if scheme.lower() != "bearer":
+        return False
+
+    return hmac.compare_digest(
+        token.encode("utf-8"),
+        expected_token.encode("utf-8")
+    )
 
 ph = PasswordHasher()
 
@@ -22,6 +46,56 @@ PRODUCT_API_URL = os.getenv(
 
 LOW_STOCK_THRESHOLD = 5
 
+# ==========================================
+# INTERNAL STOCK API
+# ==========================================
+
+@internal_routes.route("/stock", methods=["GET"])
+def get_internal_stock():
+
+    if not verify_service_token():
+        return error("Unauthorized service", 401)
+
+    product_id = request.args.get("product_id")
+    branch_id = request.args.get("branch_id")
+
+    query = Stock.query
+
+    # Optional product filter
+    if product_id is not None:
+
+        if not valid_product_id(product_id):
+            return error("Invalid product ID", 400)
+
+        query = query.filter_by(
+            product_id=product_id
+        )
+
+    # Optional branch filter
+    if branch_id is not None:
+
+        try:
+            branch_id = int(branch_id)
+
+            if branch_id <= 0:
+                return error("Invalid branch ID", 400)
+
+        except ValueError:
+            return error("Invalid branch ID", 400)
+
+        if not db.session.get(Branch, branch_id):
+            return error("Branch not found", 404)
+
+        query = query.filter_by(
+            branch_id=branch_id
+        )
+
+    stocks = query.all()
+
+    return success(
+        "Stock retrieved successfully",
+        [serialize_stock(stock) for stock in stocks]
+    )
 
 # ==========================================
 # HELPER FUNCTIONS
