@@ -21,7 +21,7 @@ using the MCP protocol.
 | External Product API | 5001 |
 | AI Query Service | 8000 |
 
-The database uses PostgreSQL and SQLAlchemy.
+The database uses SQLite and SQLAlchemy.
 
 ## 3. Backoffice Endpoints
 
@@ -102,10 +102,10 @@ Sets is_deleted to true without removing the database record.
 #### Rules
 
 - Only one administrator named admin is allowed.
-- New accounts are assigned the user role automatically.
+- New accounts are assigned the store_manager role automatically.
 - Common users must belong to exactly one existing branch.
 - Usernames must be unique and non-empty.
-- Passwords must be securely hashed before storage.
+- Passwords must be hashed using Argon2id before storage.
 - Password hashes must never be displayed.
 - Deleted users cannot authenticate or access protected routes.
 - The admin account cannot be deleted or renamed.
@@ -148,7 +148,7 @@ Form fields:
 
 | Field | Type | Required |
 |---|---|---|
-| product_id | Integer | Yes |
+| product_id | String (SKU) | Yes |
 | quantity | Integer | Yes |
 
 #### POST /stock/remove
@@ -157,7 +157,7 @@ Form fields:
 
 | Field | Type | Required |
 |---|---|---|
-| product_id | Integer | Yes |
+| product_id | String (SKU) | Yes |
 | quantity | Integer | Yes |
 
 #### Rules
@@ -206,7 +206,7 @@ Optional query parameters:
 
 | Parameter | Type | Description |
 |---|---|---|
-| product_id | Integer | Filter stock by product |
+| product_id | String (SKU) | Filter stock by product |
 | branch_id | Integer | Filter stock by branch |
 
 Response (200):
@@ -216,13 +216,13 @@ Response (200):
   {
     "branch_id": 1,
     "branch_name": "Branch A",
-    "product_id": 5,
+    "product_id": "HB-LAP-1001",
     "quantity": 10
   },
   {
     "branch_id": 2,
     "branch_name": "Branch B",
-    "product_id": 5,
+    "product_id": "HB-LAP-1001",
     "quantity": 4
   }
 ]
@@ -247,7 +247,7 @@ to the external Product API.
 | Tool | Input | Output |
 |---|---|---|
 | list_products | None | Product list |
-| get_product | product_id | Product details |
+| get_product | product_id (String/SKU) | Product details |
 
 #### Rules
 
