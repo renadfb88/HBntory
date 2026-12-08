@@ -17,7 +17,7 @@ ph = PasswordHasher()
 
 PRODUCT_API_URL = os.getenv(
     "PRODUCT_API_URL",
-    "http://localhost:5001/api/v1"
+    "http://127.0.0.1:5001"
 ).rstrip("/")
 
 LOW_STOCK_THRESHOLD = 5
@@ -155,7 +155,7 @@ def fetch_products(path="/products", params=None):
 
     try:
         response = requests.get(
-            f"{PRODUCT_API_URL}{path}",
+            f"{PRODUCT_API_URL}/api/v1{path}",
             params=params,
             timeout=5
         )
