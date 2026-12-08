@@ -2,10 +2,11 @@ import os
 from flask import Flask
 from flask_wtf.csrf import CSRFProtect
 from auth import auth
-
+from routes import routes
 from database import db
 from flask_migrate import Migrate
 import models
+
 
 app = Flask(
     __name__,
@@ -22,7 +23,7 @@ app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///hbntory.db"
 CSRFProtect(app)
 
 app.register_blueprint(auth)
-
+app.register_blueprint(routes)
 
 # Initialize database
 db.init_app(app)
