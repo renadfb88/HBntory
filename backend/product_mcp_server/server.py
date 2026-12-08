@@ -56,7 +56,7 @@ BACKOFFICE_URL = os.getenv(
 
 
 def fetch_stock(params=None):
-    token = os.getenv("SERVICE_TOKEN")
+    token = os.getenv("INTERNAL_SERVICE_TOKEN")
 
     if not token:
         raise RuntimeError("Service token is not configured")

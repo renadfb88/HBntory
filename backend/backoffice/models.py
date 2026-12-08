@@ -69,7 +69,7 @@ class Stock(db.Model):
 
     # make sure the quantity is not -
      db.CheckConstraint(
-            'quantity >= 5',
+            'quantity >= 0',
             name='ck_stock_quantity'
         ),
 )
