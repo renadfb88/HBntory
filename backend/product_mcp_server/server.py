@@ -84,15 +84,28 @@ def get_product_stock(product_id: str) -> list:
 
 
 @mcp.tool()
-def get_branch_stock(branch_id: int | None = None) -> list:
-    """Get available stock in a branch or across all branches."""
+def get_branch_stock(
+    branch_id: int | None = None,
+    branch_name: str | None = None
+) -> list:
+    """Get available stock by branch name or branch ID."""
+
     params = {}
 
     if branch_id is not None:
         params["branch_id"] = branch_id
 
-    return fetch_stock(params)
+    stocks = fetch_stock(params)
 
+    if branch_name is not None:
+        name = branch_name.strip().casefold()
+
+        stocks = [
+            stock for stock in stocks
+            if stock["branch_name"].casefold() == name
+        ]
+
+    return stocks
 
 
 @mcp.tool()

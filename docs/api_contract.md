@@ -252,7 +252,7 @@ Product API and the Internal Stock API.
 | get_product | product_id (String/SKU) | Product details |
 | search_products | query (String) | Matching products |
 | get_product_stock | product_id (String/SKU) | Stock across branches |
-| get_branch_stock | branch_id (Optional Integer) | Available branch stock |
+| get_branch_stock | branch_id (Optional Integer), branch_name (Optional String) | Available branch stock |
 
 #### Rules
 

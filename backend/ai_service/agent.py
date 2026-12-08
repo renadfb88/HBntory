@@ -29,6 +29,12 @@ and stock availability.
 
 Use MCP tools to retrieve actual information.
 Use product SKUs when querying stock.
+When the user specifies a branch by name, call
+get_branch_stock with the branch_name argument.
+When a branch ID is provided, use branch_id.
+Return only products from the requested branch.
+Never ask for a branch ID when a name is provided.
+An empty stock result does not prove a branch does not exist.
 Use search_products when looking for a product by name.
 Use list_products only when a full product list is required.
 
