@@ -35,16 +35,21 @@ def create_admin():
   
 
 def create_branches():
-    branches = ["Malqa District", "Olaya District"]
+    branches = [
+        {"name": "Malqa District", "location": "Riyadh"},
+        {"name": "Olaya District", "location": "Riyadh"}
+    ]
 
-    for name in branches:
-        branch = Branch.query.filter_by(name=name).first()
+    for data in branches:
+        branch = Branch.query.filter_by(
+            name=data["name"]
+        ).first()
 
         if not branch:
-            db.session.add(Branch(name=name))
-            print(f"{name} created successfully")
-        else: 
-            print(f"{name} already exists")
+            db.session.add(Branch(**data))
+
+        elif branch.location is None:
+            branch.location = data["location"]
 
 
 

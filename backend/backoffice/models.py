@@ -38,6 +38,7 @@ class User(db.Model):
 class Branch(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     name = db.Column(db.String(80), unique=True, nullable=False)
+    location = db.Column(db.String(255), nullable=True)  # Optional location field
     # Establish a relationship with the User model عشان يتم الاستعلام عن المستخدمين بشكل اسرع 
     users = db.relationship('User', backref='branch', lazy=True)
     created_at = db.Column(db.DateTime, default=db.func.current_timestamp(), nullable=False)
@@ -68,7 +69,7 @@ class Stock(db.Model):
 
     # make sure the quantity is not -
      db.CheckConstraint(
-            'quantity >= 0',
+            'quantity >= 5',
             name='ck_stock_quantity'
         ),
 )
