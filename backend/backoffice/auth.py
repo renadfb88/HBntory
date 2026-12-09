@@ -1,16 +1,23 @@
 from functools import wraps
 from flask import Blueprint, render_template, request, session, redirect, url_for, abort, g
-from werkzeug.security import generate_password_hash, check_password_hash
+from argon2 import PasswordHasher
+from argon2.exceptions import VerificationError, InvalidHashError
 
 auth = Blueprint("auth", __name__, url_prefix="/auth")
 
 
+ph = PasswordHasher()
+
+
 def hash_password(password):
-    return generate_password_hash(password)
+    return ph.hash(password)
 
 
 def verify_password(password_hash, password):
-    return check_password_hash(password_hash, password)
+    try:
+        return ph.verify(password_hash, password)
+    except (VerificationError, InvalidHashError):
+        return False
 
 
 @auth.route("/login", methods=["GET", "POST"])
