@@ -1,0 +1,639 @@
+/* ==========================================================================
+   HBntory Backoffice: app shell, dashboard, tables, forms
+   Builds on design-system/tokens.css + base.css + components.css
+   ========================================================================== */
+/* FILE: backoffice.css, the only app-specific stylesheet of the Backoffice.
+   Used by: every page through templates/base.html (layout.html shell pages,
+   login.html, error.html).
+   Load order (base.html): design-system/tokens.css -> base.css -> components.css
+   -> this file. It relies on their tokens (--space-*, --text-*, --radius-*,
+   --accent*, --danger*, --warning*, --signal*, --dur-*, --ease-out) and
+   components (.btn, .input, .table, .badge, .alert, .chip, .label, .field-*).
+   Restyle through tokens where possible; light/dark comes from light-dark() in
+   tokens, switched by design-system/theme.js (data-theme-toggle button).
+   A11Y: global prefers-reduced-motion handling lives in design-system/base.css
+   and shortens every transition in this file; keep new animations as
+   transitions or add your own reduced-motion rule.
+   JS: static/js/backoffice.js toggles a few classes styled here
+   (.sidebar.is-open, .chart-tip.is-on, .onhand.is-error) and draws the chart SVG. */
+
+/* ===== SECTION: Chart tokens: series colors and grid line ===== */
+/* DESIGN: safe knobs. One light and one dark value each. --series-in = "Added"
+   (cyan), --series-out = "Removed" (magenta). They color the chart lines, dots,
+   legend swatches, tooltip swatches and .hbar-fill. Keep the two series
+   clearly different in both modes. */
+/* Chart series colors (validated per mode with the dataviz palette checks): incoming = cyan, outgoing = magenta */
+:root {
+  --series-in:  light-dark(#0056F1, #3A7DFF);
+  --series-out: light-dark(#D1006F, #FF3D9A);
+  --grid: light-dark(#E2ECF3, #1A2D3D);
+}
+
+body { background: var(--bg); }
+
+/* ===== SECTION: Shell: sidebar + workspace grid ===== */
+/* layout.html: .shell > aside.sidebar#sidebar + .sidebar-scrim + .workspace.
+   DESIGN: sidebar width 264px on desktop (280px drawer below 960px). */
+/* ---------- Shell ---------- */
+.shell {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+/* JS: #sidebar is looked up by id in backoffice.js (mobile drawer). */
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: var(--space-6) var(--space-4) var(--space-4);
+  border-right: 1px solid var(--border);
+  background: light-dark(#F6F9FB, #070C11);
+  overflow-y: auto;
+}
+/* Sidebar: logo, environment label and navigation (nav_item macro in layout.html). */
+.side-logo { font-size: 1.5rem; padding-left: var(--space-3); text-decoration: none; color: var(--text); }
+.side-env { margin: 2px 0 var(--space-6) var(--space-3); color: var(--accent-text); }
+.side-heading { margin: var(--space-5) 0 var(--space-2) var(--space-3); font-size: 10px; }
+.side-nav ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.side-link {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+}
+.side-link:hover { background: var(--surface-3); color: var(--text); }
+/* BACKEND: aria-current="page" is set by layout.html (nav_item) when
+   request.endpoint matches the link. This is the "you are here" state. */
+.side-link[aria-current="page"] {
+  position: relative;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+.side-link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: -16px;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--accent);
+}
+.side-link[aria-current="page"] .icon { color: var(--accent-text); }
+/* BACKEND: .side-count shows alert_count (low/out items) next to "Alerts";
+   only rendered when the count is above zero. Staff role only. */
+.side-count {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  text-align: center;
+}
+
+/* ===== SECTION: Sidebar foot: scope card + signed-in user ===== */
+/* .side-scope text depends on role (admin: "Users & branches", staff: branch name). */
+.side-foot { margin-top: auto; display: grid; gap: var(--space-3); padding-top: var(--space-6); }
+.side-scope {
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: radial-gradient(120% 120% at 0% 0%, var(--accent-soft), transparent 60%), var(--surface);
+}
+.side-scope-label { margin: 0; font-size: 10px; color: var(--accent-text); }
+.side-scope-name { margin: 4px 0 2px; font-weight: var(--weight-bold); }
+.side-scope-meta { margin: 0; font-size: var(--text-xs); color: var(--text-muted); }
+.side-user { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); }
+.side-user-text { display: grid; min-width: 0; flex: 1; }
+.side-user-name { font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.side-user-mail { font-size: var(--text-xs); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.avatar-sm { width: 28px; height: 28px; font-size: 10px; border-radius: 8px; }
+
+/* JS: .sidebar-scrim has data-sidebar-close; clicking it closes the drawer.
+   Hidden on desktop, shown in the 960px media query below. */
+.sidebar-scrim { display: none; }
+
+/* ===== SECTION: Top bar: menu button, breadcrumbs, search, alerts, theme ===== */
+/* layout.html header.topbar. Sticky with a blurred translucent background. */
+/* ---------- Top bar ---------- */
+.workspace { min-width: 0; display: flex; flex-direction: column; }
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 64px;
+  padding: 0 var(--space-8);
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+          backdrop-filter: blur(12px);
+}
+/* JS: .topbar-menu is the mobile menu button (aria-expanded toggled by JS).
+   Hidden on desktop, shown below 960px. */
+.topbar-menu { display: none; }
+.crumbs { display: flex; gap: var(--space-2); font-size: var(--text-sm); color: var(--text-muted); white-space: nowrap; }
+.crumbs [aria-current] { color: var(--text); font-weight: var(--weight-semibold); }
+/* .topbar-search is staff only (admins get .topbar-spacer instead).
+   JS: its input #top-q gets focus when the user presses "/".
+   A11Y: keep the :focus-within ring; the input itself has no outline. */
+.topbar-search {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+  width: min(340px, 32vw);
+  height: 38px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  color: var(--text-muted);
+}
+.topbar-search:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px var(--accent-soft); }
+.topbar-search input { flex: 1; min-width: 0; border: 0; background: none; font-size: var(--text-sm); }
+.topbar-search input:focus-visible { outline: none; }
+/* BACKEND: .bell-dot only rendered when alert_count > 0. */
+.topbar-bell { position: relative; }
+.bell-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--brand-signal);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.select-sm { min-height: 38px; width: auto; padding-right: var(--space-8); border-radius: var(--radius-pill); font-size: var(--text-sm); }
+
+/* ===== SECTION: Page frame: title row, actions, flash messages ===== */
+/* layout.html main#main.page. DESIGN: max content width 1360px. */
+/* ---------- Page ---------- */
+.page { flex: 1; width: 100%; max-width: 1360px; padding: var(--space-8); }
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+.page-title { margin: 0; font-size: clamp(1.8rem, 1.4rem + 1.4vw, 2.5rem); font-weight: var(--weight-display); letter-spacing: var(--tracking-display); }
+.page-sub { margin: var(--space-2) 0 0; font-size: var(--text-sm); }
+.page-sub:empty { display: none; }
+.page-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* BACKEND: .flashes holds Flask flash() messages (.alert-success / .alert-danger). */
+.flashes { display: grid; gap: var(--space-2); margin-bottom: var(--space-6); }
+.alert .icon { flex: none; margin-top: 1px; }
+.alert-success .icon { color: var(--success); }
+.alert-danger .icon { color: var(--danger); }
+
+/* ===== SECTION: Panels + 12-column dashboard grid ===== */
+/* .panel is the card used everywhere. .grid-dash + .span-N lay out the two
+   dashboards. DESIGN: all spans collapse to full width at 1180px. */
+/* ---------- Panels & grid ---------- */
+.panel {
+  min-width: 0;
+  padding: var(--space-6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+}
+.panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.panel-kicker { margin: 0 0 4px; font-size: 10px; color: var(--accent-text); }
+.panel-title { margin: 0; font-size: var(--text-lg); }
+.panel-link { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--accent-text); text-decoration: none; white-space: nowrap; }
+.panel-link:hover { text-decoration: underline; }
+.panel-flush { padding: 0; overflow: hidden; }
+.panel-flush .panel-head { padding: var(--space-6) var(--space-6) 0; }
+
+.grid-dash {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-5);
+}
+.span-12 { grid-column: span 12; }
+.span-8  { grid-column: span 8; }
+.span-7  { grid-column: span 7; }
+.span-6  { grid-column: span 6; }
+.span-5  { grid-column: span 5; }
+.span-4  { grid-column: span 4; }
+
+/* ===== SECTION: KPI tiles (dashboard_admin.html, dashboard_staff.html) ===== */
+/* DESIGN: tiles auto-fit at min 170px; fixed 2 columns below 640px. */
+/* ---------- KPI tiles ---------- */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.kpi {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  text-decoration: none;
+  color: var(--text);
+  transition: border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+a.kpi:hover { border-color: var(--accent-border); transform: translateY(-1px); }
+.kpi-top { display: flex; align-items: center; gap: var(--space-2); color: var(--text-muted); font-size: var(--text-xs); font-weight: var(--weight-medium); }
+.kpi-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--accent-text);
+}
+/* BACKEND: .is-warning / .is-danger on .kpi-icon. Staff dashboard sets them
+   always on Low/Out tiles; admin sets is-danger only when there are failed sign-ins. */
+.kpi-icon.is-warning { background: var(--warning-soft); color: var(--warning); }
+.kpi-icon.is-danger  { background: var(--danger-soft);  color: var(--danger); }
+.kpi-value {
+  margin-top: var(--space-2);
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: var(--weight-display);
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.01em;
+}
+.kpi-note { font-size: var(--text-xs); color: var(--text-muted); }
+
+/* ===== SECTION: Stock flow chart (dashboard_staff.html #flow-chart) ===== */
+/* JS: backoffice.js builds the <svg> inside .chart and uses these exact
+   class names: gridline, tick, line, line-in, line-out, area-in, dot, dot-in,
+   dot-out, end-label, crosshair, plus .chart-tip / .tip-row / .swatch for the
+   tooltip. Renaming any of them here needs the same rename in the JS.
+   DESIGN: the chart height is 260px here AND in backoffice.js (H = 260); change both. */
+/* ---------- Flow chart (SVG drawn by backoffice.js) ---------- */
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: 260px; overflow: visible; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .tick { fill: var(--text-muted); font-family: var(--font-mono); font-size: 11px; }
+.chart .line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .line-in  { stroke: var(--series-in); }
+.chart .line-out { stroke: var(--series-out); }
+.chart .area-in  { fill: var(--series-in); opacity: .10; }
+.chart .dot { stroke: var(--surface); stroke-width: 2; }
+.chart .dot-in  { fill: var(--series-in); }
+.chart .dot-out { fill: var(--series-out); }
+.chart .end-label { fill: var(--text); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.chart .crosshair { stroke: var(--border-strong); stroke-width: 1; }
+/* JS: .chart-tip is positioned by JS with transform (left/top stay 0).
+   DESIGN: JS assumes the tip is about 160px wide when flipping it to the left. */
+.chart-tip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 3;
+  min-width: 140px;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+  font-size: var(--text-xs);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+/* STATE: .is-on is added/removed by backoffice.js on hover (fades the tip in). */
+.chart-tip.is-on { opacity: 1; }
+.chart-tip strong { display: block; margin-bottom: 6px; font-size: var(--text-sm); }
+.tip-row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+.tip-row span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* Legend above the chart (static HTML) uses the same swatches as the tooltip. */
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: 0; padding: 0; list-style: none; font-size: var(--text-xs); color: var(--text-muted); }
+.legend li { display: inline-flex; align-items: center; gap: 6px; }
+.swatch { width: 14px; height: 3px; border-radius: 2px; }
+.swatch-in  { background: var(--series-in); }
+.swatch-out { background: var(--series-out); }
+/* A11Y: .chart-table is the <details> "View as table" with the same data as
+   the chart. Keep it: it is the text alternative for screen readers and keyboard users. */
+.chart-table summary { margin-top: var(--space-4); font-size: var(--text-xs); color: var(--text-muted); cursor: pointer; }
+.chart-table .table { margin-top: var(--space-3); font-size: var(--text-xs); }
+
+/* ===== SECTION: Horizontal bars: "Units by category" (dashboard_staff.html) ===== */
+/* BACKEND: bar length comes from an inline style --value (0-100, percent of the
+   largest category), computed in the template from bars [{name, value}] (top 6).
+   DESIGN: bar color is --series-in; width animates with --dur-slow. */
+/* ---------- Horizontal bars (one series) ---------- */
+.hbars { display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.hbar { display: grid; grid-template-columns: minmax(90px, 140px) 1fr auto; align-items: center; gap: var(--space-4); }
+.hbar-name { font-size: var(--text-sm); font-weight: var(--weight-semibold); color: var(--text); text-decoration: none; }
+a.hbar-name:hover { color: var(--accent-text); text-decoration: underline; }
+.hbar-sub { display: block; font-family: var(--font-mono); font-size: 10px; font-weight: 400; color: var(--text-muted); letter-spacing: .06em; text-transform: uppercase; }
+.hbar-track { height: 10px; border-radius: 0 4px 4px 0; background: var(--stock-track); }
+.hbar-fill {
+  display: block;
+  height: 100%;
+  width: calc(var(--value) * 1%);
+  border-radius: 0 4px 4px 0;
+  background: var(--series-in);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+.hbar-value { font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; min-width: 6ch; text-align: right; }
+
+/* ===== SECTION: Row lists inside panels (attention, recent changes, activity) ===== */
+/* ---------- Lists inside panels ---------- */
+.rows { margin: 0; padding: 0; list-style: none; }
+.row-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--border);
+}
+.row-item:first-child { border-top: 0; padding-top: 0; }
+.row-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--surface-3);
+  color: var(--text-muted);
+}
+/* BACKEND: row-icon states chosen by templates: is-danger (qty <= 0) /
+   is-warning (low stock, or branch with no staff); is-in / is-out for stock
+   movements (partials/movement_rows.html, by sign of delta). */
+.row-icon.is-danger  { background: var(--danger-soft);  color: var(--danger); }
+.row-icon.is-warning { background: var(--warning-soft); color: var(--warning); }
+.row-icon.is-in      { background: var(--accent-soft);  color: var(--accent-text); }
+.row-icon.is-out     { background: var(--signal-soft);  color: var(--signal); }
+.row-main { min-width: 0; flex: 1; }
+.row-title { display: block; font-size: var(--text-sm); font-weight: var(--weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-meta { display: block; font-size: var(--text-xs); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row-side { flex: none; font-size: var(--text-xs); color: var(--text-muted); text-align: right; }
+.row-qty { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text); font-variant-numeric: tabular-nums; }
+/* qty-pos / qty-neg color signed quantities (+ added, - removed). */
+.qty-pos { color: var(--success); }
+.qty-neg { color: var(--signal); }
+.empty { padding: var(--space-8) var(--space-4); text-align: center; color: var(--text-muted); font-size: var(--text-sm); }
+.empty .icon { margin: 0 auto var(--space-3); color: var(--success); }
+
+/* ===== SECTION: Toolbar (filters/search/chips), tables and pager ===== */
+/* ---------- Toolbar + tables ---------- */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+.toolbar .input { width: min(280px, 100%); min-height: 38px; border-radius: var(--radius-pill); }
+.toolbar .spacer { flex: 1; }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+/* BACKEND: aria-current="page" on .chip marks the active filter
+   (stock show=all/in/low/out, movements kind, users active/deleted, activity type). */
+.chip[aria-current="page"] { background: var(--surface-inverse); color: var(--text-inverse); border-color: transparent; }
+
+.table td { font-size: var(--text-sm); }
+.table .cell-main { display: block; font-weight: var(--weight-semibold); }
+.table .cell-sub { display: block; font-size: var(--text-xs); color: var(--text-muted); }
+.table .mono, .table .sku { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--accent-text); }
+/* BACKEND: stock status from app.py stock_status(): "out" (qty <= 0),
+   "low" (below LOW_STOCK_THRESHOLD) or "ok". stock.html adds is-out / is-low to
+   the quantity cell; "ok" gets no class. Badges use status_badge in partials/forms.html. */
+.table td.is-out  { color: var(--danger);  font-weight: var(--weight-semibold); }
+.table td.is-low  { color: var(--warning); font-weight: var(--weight-semibold); }
+.table .actions { text-align: right; }
+/* BACKEND: tr.is-inactive is set on users.html when showing deleted users. */
+.table tr.is-inactive td { opacity: .55; }
+
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+/* ===== SECTION: Forms (user, branch and stock forms) ===== */
+/* DESIGN: .form-grid is 2 columns; below 640px every field goes full width. */
+/* ---------- Forms ---------- */
+.form-card { max-width: 720px; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); }
+.form-grid .full { grid-column: 1 / -1; }
+.form-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-8); }
+/* DESIGN: the select chevron is an inline SVG; its stroke color is hard-coded (%2393A4B3). */
+.select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2393A4B3' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 14px center; padding-right: var(--space-10); }
+.check { display: inline-flex; align-items: center; gap: var(--space-3); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* ===== SECTION: Stock form: movement kind picker, on-hand hint, preview ===== */
+/* stock_form.html form#movement-form. Radio cards: the real radio is visually
+   hidden and the label is the card.
+   A11Y: keep the :focus-visible outline on the label; the input is invisible. */
+/* Movement type picker: big radio cards */
+.kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); border: 0; margin: 0; padding: 0; }
+.kinds legend { margin-bottom: var(--space-2); font-size: var(--text-sm); font-weight: var(--weight-semibold); }
+.kind { position: relative; }
+.kind input { position: absolute; opacity: 0; }
+.kind label {
+  display: grid;
+  gap: 4px;
+  height: 100%;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+.kind label small { font-weight: 400; color: var(--text-muted); font-size: var(--text-xs); }
+.kind label .icon { color: var(--accent-text); margin-bottom: var(--space-2); }
+.kind input:checked + label { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.kind input:focus-visible + label { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* JS: .onhand is used for two JS hooks in stock_form.html: [data-onhand]
+   ("On hand at <branch>: <strong>n</strong>") and [data-preview]
+   ("After saving: a -> b"). JS fills the text and toggles [hidden]. */
+.onhand { margin-top: var(--space-2); font-size: var(--text-xs); color: var(--text-muted); }
+.onhand strong { color: var(--text); font-family: var(--font-mono); }
+/* STATE: [hidden] on these is toggled by JS (shown only when a product is chosen). */
+[data-show-when][hidden] { display: none; }
+
+/* ===== SECTION: Login page (login.html, no sidebar shell) ===== */
+/* DESIGN: left art panel is always dark (hard-coded colors, not light-dark tokens),
+   right side follows the theme. Stacks to one column below 960px. */
+/* ---------- Login ---------- */
+.login {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+}
+.login-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: var(--space-10);
+  background:
+    radial-gradient(90% 70% at 80% 100%, rgba(0, 86, 241, .35), transparent 60%),
+    linear-gradient(160deg, #0E1A24 0%, #05080B 70%);
+  color: #FFFFFF;
+  overflow: hidden;
+}
+.login-art .wordmark { color: #FFFFFF; font-size: 1.6rem; text-decoration: none; }
+.login-art h1 { max-width: 13ch; margin: 0; color: #FFFFFF; font-size: clamp(2.2rem, 1.4rem + 2.6vw, 3.6rem); }
+.login-art p { max-width: 40ch; color: rgba(255, 255, 255, .7); }
+.login-grid {
+  position: absolute;
+  inset: auto -10% -20% 30%;
+  height: 70%;
+  background-image:
+    linear-gradient(rgba(0, 86, 241, .18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0, 86, 241, .18) 1px, transparent 1px);
+  background-size: 44px 44px;
+  transform: perspective(600px) rotateX(58deg) rotateZ(-30deg);
+  mask-image: radial-gradient(closest-side, #000 30%, transparent);
+  pointer-events: none;
+}
+.login-roles { position: relative; display: grid; gap: var(--space-3); margin: var(--space-8) 0 0; padding: 0; list-style: none; }
+.login-roles li { display: flex; gap: var(--space-3); align-items: baseline; color: rgba(255, 255, 255, .8); font-size: var(--text-sm); }
+.login-roles .label { color: #9EC0FF; min-width: 15ch; }
+.login-main { display: grid; place-items: center; padding: var(--space-8); }
+.login-form { width: min(400px, 100%); display: grid; gap: var(--space-5); }
+.login-form h2 { margin: 0; }
+.login-top { position: absolute; top: var(--space-6); right: var(--space-6); }
+.login-foot { font-size: var(--text-xs); color: var(--text-muted); }
+
+/* ===== SECTION: Error page (error.html: 400/403/404) ===== */
+/* ---------- Error page ---------- */
+.error-page { display: grid; place-items: center; min-height: 100vh; padding: var(--space-8); text-align: center; }
+.error-code { font-family: var(--font-mono); color: var(--accent-text); }
+
+/* ===== SECTION: Responsive breakpoints ===== */
+/* DESIGN: three breakpoints.
+   1180px: dashboard panels stack (all .span-N full width).
+   960px:  sidebar becomes an off-canvas drawer + scrim, menu button appears,
+           breadcrumbs and the "/" hint hide, login stacks.
+   640px:  KPIs 2 columns, forms single column, smaller panels, login roles hidden. */
+/* ---------- Responsive ---------- */
+@media (max-width: 1180px) {
+  .span-8, .span-7, .span-6, .span-5, .span-4 { grid-column: span 12; }
+}
+@media (max-width: 960px) {
+  .shell { grid-template-columns: 1fr; }
+  /* JS: drawer is opened by backoffice.js adding .is-open to #sidebar. */
+  .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 40;
+    width: 280px;
+    transform: translateX(-100%);
+    transition: transform var(--dur-base) var(--ease-out);
+  }
+  /* STATE: .is-open (set by backoffice.js setMenu) slides the drawer in and
+     shows the scrim via the sibling selector. Keep .sidebar-scrim right after
+     .sidebar in layout.html. */
+  .sidebar.is-open { transform: none; box-shadow: var(--shadow-3); }
+  .sidebar-scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(5, 8, 11, .5); opacity: 0; pointer-events: none; transition: opacity var(--dur-base); }
+  .sidebar.is-open + .sidebar-scrim { opacity: 1; pointer-events: auto; }
+  .topbar { padding: 0 var(--space-4); }
+  .topbar-menu { display: inline-flex; }
+  .topbar-search { width: auto; flex: 1; }
+  .topbar-search kbd { display: none; }
+  .crumbs { display: none; }
+  .page { padding: var(--space-6) var(--space-4); }
+  .login { grid-template-columns: 1fr; }
+  .login-art { min-height: 300px; padding: var(--space-8); }
+}
+@media (max-width: 640px) {
+  /* .topbar-scope: not present in current templates (kept for safety). */
+  .topbar-scope { display: none; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpi { padding: var(--space-4); }
+  .kpi-value { font-size: 1.6rem; }
+  .form-grid, .kinds { grid-template-columns: 1fr 1fr; }
+  .form-grid > * { grid-column: 1 / -1; }
+  .hbar { grid-template-columns: 90px 1fr auto; gap: var(--space-3); }
+  .panel { padding: var(--space-5); }
+  .login-art { min-height: 0; }
+  .login-art h1 { font-size: 2rem; }
+  .login-roles { display: none; }
+}
+/* Admin top bar: pushes the theme toggle right when there is no search box. */
+.topbar-spacer { margin-left: auto; }
+
+/* ===== SECTION: Product detail (stock_product.html), danger zone, 3-option kinds ===== */
+/* .kinds-3: stock form uses 3 kinds (in / out / count). .danger-zone: delete
+   user form in user_form.html (has data-confirm, see backoffice.js). */
+/* ---------- Product detail, danger zone, 3-option kinds ---------- */
+.kinds-3 { grid-template-columns: repeat(3, 1fr); }
+.big-qty { margin: var(--space-2) 0 var(--space-3); font-family: var(--font-display); font-size: 3.5rem; font-weight: var(--weight-display); line-height: 1; font-variant-numeric: tabular-nums; }
+.product-detail { display: flex; gap: var(--space-5); align-items: flex-start; }
+.product-img { width: 120px; height: 120px; object-fit: cover; border-radius: var(--radius-lg); border: 1px solid var(--border); flex: none; }
+.detail-list { display: grid; gap: var(--space-3); margin: 0; }
+.detail-list dt { font-size: var(--text-xs); color: var(--text-muted); font-weight: var(--weight-medium); }
+.detail-list dd { margin: 2px 0 0; }
+.danger-zone { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); margin-top: var(--space-5); border-color: color-mix(in srgb, var(--danger) 35%, var(--border)); }
+.danger-zone p { margin: 4px 0 0; font-size: var(--text-sm); }
+a.row-title { color: var(--text); text-decoration: none; }
+a.row-title:hover, a.cell-main:hover { color: var(--accent-text); text-decoration: underline; }
+a.cell-main { color: var(--text); text-decoration: none; }
+@media (max-width: 640px) { .kinds-3 { grid-template-columns: 1fr; } .product-detail { flex-direction: column; } }
+/* STATE: .is-error is toggled by backoffice.js on [data-preview] when the
+   result would go below zero ("more than the n on hand"). */
+.onhand.is-error { color: var(--danger); font-weight: var(--weight-semibold); }
+
+/* The hidden attribute always wins (JS toggles it on alerts and hints that have their own display). */
+[hidden] { display: none !important; }
+
+/* ===== SECTION: Brand (logo + "ntory") =====
+   Same brand as the Client Web header: the logo stands for "hb", followed by "ntory".
+   DESIGN: in dark mode (and on the always-dark login panel) a faint light outline keeps the navy part visible. */
+.bo-brand { display: inline-flex; align-items: center; gap: 3px; color: var(--text); text-decoration: none; }
+.bo-brand .wordmark { font-size: 1.5rem; }
+.bo-brand .brand-mark { display: block; width: 30px; height: auto; }
+.login-art .bo-brand .brand-mark { width: 34px; filter: drop-shadow(0 0 1px rgba(238, 244, 248, .7)); }
+.login-art .bo-brand .wordmark { font-size: 1.6rem; }
+:root[data-theme="dark"] .bo-brand .brand-mark { filter: drop-shadow(0 0 1px rgba(238, 244, 248, .7)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bo-brand .brand-mark { filter: drop-shadow(0 0 1px rgba(238, 244, 248, .7)); } }

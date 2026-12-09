@@ -1,0 +1,32 @@
+{# =====================================================================
+   FILE: users.html - list of store manager accounts. Route: GET /users (page route: to be added by the backend team, see docs/FRONTEND.md). ROLE: admin.
+   DATA (loaded by backoffice.js, section "Users list"):
+     GET /api/users -> data[] {id, username, role, branchID, branch_name, created_at, updated_at}
+     (deleted users are not returned). Delete = POST /api/users/<id>/delete/ (soft delete).
+   JS hooks: [data-page="users"], #users-body (rows), #users-count.
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% block title %}Users{% endblock %}
+{% block crumb %}Users{% endblock %}
+{% block page_title %}Users{% endblock %}
+{% block page_sub %}Store manager accounts. Each manager works at exactly one branch.{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="/users/new">{{ icon("plus", 16) }} Create user</a>{% endblock %}
+{% block content %}
+<div data-page="users">
+  <div class="toolbar">
+    <p class="muted" id="users-count">Loading…</p>
+    <span class="spacer"></span>
+    <label class="sr-only" for="users-q">Search users</label>
+    <input class="input" id="users-q" type="search" placeholder="Search username or branch">
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>User</th><th>Role</th><th>Branch</th><th>Created</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody id="users-body">
+        <tr><td colspan="5"><div class="empty">Loading users…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted" style="margin-top: var(--space-4); font-size: var(--text-xs)">Deleting is a soft delete: the account can't sign in any more, and its branch's stock stays as it is.</p>
+</div>
+{% endblock %}

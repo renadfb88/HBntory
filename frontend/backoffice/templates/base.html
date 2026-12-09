@@ -1,0 +1,45 @@
+{# =====================================================================
+   FILE: base.html - bare HTML skeleton shared by every page. No route of its own.
+   Extended by: layout.html (all signed-in pages), login.html, error.html.
+   ROLE: everyone, including signed-out visitors (login and error pages).
+   Variables: none from a route. /ds/<file> -> shared design system (frontend/design-system; the backend must serve it, see docs/FRONTEND.md)
+     files (tokens.css, base.css, components.css, theme.js) served by the /ds/<path> route
+     from ../design-system, and url_for('static', ...) -> backoffice/static.
+   Blocks a child can fill: title, head, body_class, body, scripts.
+   DESIGN: safe to change fonts, add stylesheets, change the title suffix.
+   ===================================================================== -#}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>{% block title %}Backoffice{% endblock %} · HBntory</title>
+  {# ===== SECTION: head assets =====
+     JS: theme.js (design system) must load first and NOT deferred; it handles every
+       [data-theme-toggle] button and the stored light/dark choice.
+     DESIGN: font links and stylesheet list are safe to change; keep backoffice.css last
+       so it can override the design system. #}
+  <!-- theme.js first, not deferred: prevents a light/dark flash -->
+  <script src="/ds/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allerta&family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+  {# SECURITY: CSRF token for fetch() calls; backoffice.js sends it as the X-CSRFToken header (Flask-WTF). -#}
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <link rel="stylesheet" href="/ds/tokens.css">
+  <link rel="stylesheet" href="/ds/base.css">
+  <link rel="stylesheet" href="/ds/components.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/backoffice.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {# ===== SECTION: page body =====
+     Filled by layout.html (app shell) or login.html / error.html.
+     JS: backoffice.js is deferred and only adds enhancements; every page works without it. #}
+  {% block body %}{% endblock %}
+  <script src="{{ url_for('static', filename='js/backoffice.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

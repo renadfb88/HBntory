@@ -1,0 +1,68 @@
+{# =====================================================================
+   FILE: overview.html - admin's team overview. ROLE: admin.
+   BACKEND (route needed): GET /overview -> render_template("overview.html"), @role_required("admin").
+   DATA (backoffice.js, section "Admin overview"):
+     GET /api/users, GET /api/branches (exist) -> "Active staff", "Branches", "Staff per branch"
+     GET /api/activity (NOT IN THE BACKEND YET, see docs/FRONTEND.md) -> "Sign-ins", "Failed sign-ins",
+         "Recent activity". Until it exists those parts show a "not available yet" note.
+   JS hooks: [data-page="overview"], [data-kpi=...], #coverage, #activity.
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% block title %}Overview{% endblock %}
+{% block crumb %}Overview{% endblock %}
+{% block page_title %}Team overview{% endblock %}
+{% block page_sub %}Staff accounts and branch assignments. Stock is managed by each branch's store manager.{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="/users/new">{{ icon("plus", 16) }} Create user</a>{% endblock %}
+
+{% block content %}
+<div data-page="overview">
+  <section class="kpis" aria-label="Key numbers">
+    <a class="kpi" href="/users">
+      <span class="kpi-top"><span class="kpi-icon">{{ icon("users", 16) }}</span>Active staff</span>
+      <span class="kpi-value" data-kpi="staff">–</span>
+      <span class="kpi-note">Store managers</span>
+    </a>
+    <a class="kpi" href="/branches">
+      <span class="kpi-top"><span class="kpi-icon">{{ icon("store", 16) }}</span>Branches</span>
+      <span class="kpi-value" data-kpi="branches">–</span>
+      <span class="kpi-note" data-kpi-note="branches">&nbsp;</span>
+    </a>
+    <a class="kpi" href="/activity?action=login">
+      <span class="kpi-top"><span class="kpi-icon">{{ icon("check", 16) }}</span>Sign-ins</span>
+      <span class="kpi-value" data-kpi="signins">–</span>
+      <span class="kpi-note" data-kpi-note="signins">Last 24 hours</span>
+    </a>
+    <a class="kpi" href="/activity?action=login.failed">
+      <span class="kpi-top"><span class="kpi-icon" data-kpi-icon="failed">{{ icon("alert", 16) }}</span>Failed sign-ins</span>
+      <span class="kpi-value" data-kpi="failed">–</span>
+      <span class="kpi-note" data-kpi-note="failed">Last 24 hours</span>
+    </a>
+  </section>
+
+  <div class="grid-dash">
+    {# ===== SECTION: staff per branch (from /api/users + /api/branches) ===== #}
+    <section class="panel span-7" aria-labelledby="cov-title">
+      <div class="panel-head">
+        <div>
+          <p class="label panel-kicker">Assignments</p>
+          <h2 class="panel-title" id="cov-title">Staff per branch</h2>
+        </div>
+        <a class="panel-link" href="/branches">Branches →</a>
+      </div>
+      <div id="coverage"><div class="empty">Loading…</div></div>
+    </section>
+
+    {# ===== SECTION: recent activity (needs the activity API) ===== #}
+    <section class="panel span-5" aria-labelledby="act-title">
+      <div class="panel-head">
+        <div>
+          <p class="label panel-kicker">Audit</p>
+          <h2 class="panel-title" id="act-title">Recent activity</h2>
+        </div>
+        <a class="panel-link" href="/activity">Activity log →</a>
+      </div>
+      <div id="activity"><div class="empty">Loading…</div></div>
+    </section>
+  </div>
+</div>
+{% endblock %}

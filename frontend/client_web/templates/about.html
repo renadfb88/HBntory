@@ -1,0 +1,149 @@
+{# =====================================================================
+   FILE: templates/about.html - About us page. Route: GET /about (app.py about()).
+   Extends base.html, imports the bot macro from _bot.html.
+   Pairs with static/css/bot.css, static/css/about.css, static/js/bot.js (+ small inline script below).
+   Backend data:
+     - branch_count: int = len(load_branches()) from app.py about() (data/branches.json: the real seeded branches,
+       later the Inventory / Backoffice DB).
+   Everything else is static copy, safe to edit.
+   ===================================================================== -#}
+{% extends "base.html" %}
+{% from "_bot.html" import bot %}
+
+{% block title %}About us · HBntory{% endblock %}
+{% block description %}Who we are, how HBntory works, and the bot that checks the stock for you.{% endblock %}
+{% block body_class %}page-about{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bot.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
+{% endblock %}
+
+{% block main %}
+{# Copy below is a starting point: edit it to tell your own story. #}
+{# ===== SECTION: Intro - headline and lead text. Static copy. ===== -#}
+<section class="container page-head about-head">
+  <p class="label label-accent">About us</p>
+  <h1 class="display">We count the boxes,<br><span class="about-accent">so you don't have to.</span></h1>
+  <p class="lead">HBntory connects every branch to one live inventory. Instead of calling around or making a wasted trip,
+    you ask one question and see exactly where a product is in stock.</p>
+</section>
+
+{# ===== SECTION: Stats - four big numbers =====
+   BACKEND: branch_count is real data (number of branches from app.py about()).
+   The other numbers ("1", "0", "24/7") are hard-coded copy, not backend data. Edit by hand. -#}
+<section class="container about-stats" aria-label="HBntory in numbers">
+  <div class="stat"><span class="stat-num">{{ branch_count }}</span><span class="stat-label">Branches, one inventory</span></div>
+  <div class="stat"><span class="stat-num">1</span><span class="stat-label">Shared product catalog</span></div>
+  <div class="stat"><span class="stat-num">0</span><span class="stat-label">Accounts needed to ask</span></div>
+  <div class="stat"><span class="stat-num">24/7</span><span class="stat-label">Ask any time</span></div>
+</section>
+
+{# ===== SECTION: How it works - three steps. Static copy, safe to edit and restyle. ===== -#}
+<section class="container about-section">
+  <p class="label">How it works</p>
+  <h2 class="section-title">Three steps from question to shelf.</h2>
+  <ol class="steps">
+    <li class="step card">
+      <span class="step-num mono">01</span>
+      <h3>You ask</h3>
+      <p class="muted">Type a product name, a product code, or a branch. Plain words are fine.</p>
+    </li>
+    <li class="step card">
+      <span class="step-num mono">02</span>
+      <h3>Hbot checks</h3>
+      <p class="muted">It looks up the live catalog and the stock count at every branch, not a cached guess.</p>
+    </li>
+    <li class="step card">
+      <span class="step-num mono">03</span>
+      <h3>You go</h3>
+      <p class="muted">See which branch has it, how many are left, and when that branch is open.</p>
+    </li>
+  </ol>
+</section>
+
+{# ===== SECTION: Meet Hbot - big interactive bot + intro text =====
+   Keep ids about-bot and about-bot-button: the inline script at the bottom uses them. -#}
+<section class="container about-section">
+  <div class="capsule capsule-slate meet">
+    <button class="bot-button" type="button" id="about-bot-button" aria-label="Say hi to Hbot">
+      {{ bot(id="about-bot", size="150px") }}
+    </button>
+    <div class="meet-copy">
+      <p class="label meet-label">Meet Hbot</p>
+      <h2 class="meet-title">Small face. Big stock room.</h2>
+      <p class="meet-text">Hbot is our assistant. It answers from real stock data, shows you where the answer came from,
+        and tells you plainly when it can't find something instead of making it up.</p>
+      <a class="btn btn-primary" href="{{ url_for('ask') }}">Say hi to Hbot</a>
+    </div>
+  </div>
+</section>
+
+{# ===== SECTION: Values - three promise cards. Static copy. ===== -#}
+<section class="container about-section">
+  <p class="label">What we care about</p>
+  <h2 class="section-title">Built on three promises.</h2>
+  <div class="values">
+    <article class="capsule capsule-black value">
+      <span class="value-mark" aria-hidden="true"></span>
+      <h3>Straight answers</h3>
+      <p>If it's in stock, we say where. If it isn't, we say that too, and suggest what to try next.</p>
+    </article>
+    <article class="capsule capsule-cyan value">
+      <span class="value-mark" aria-hidden="true"></span>
+      <h3>Live, not guessed</h3>
+      <p>Answers come from the same inventory our staff update in the backoffice, branch by branch.</p>
+    </article>
+    <article class="capsule capsule-white value">
+      <span class="value-mark" aria-hidden="true"></span>
+      <h3>No sign-up wall</h3>
+      <p>Asking is free and anonymous. No account, no password, no newsletter pop-up.</p>
+    </article>
+  </div>
+</section>
+
+{# ===== SECTION: Behind HBntory - the three apps (Client Web, AI Service, Backoffice). Static copy. ===== -#}
+<section class="container about-section">
+  <p class="label">Behind HBntory</p>
+  <h2 class="section-title">Three parts, one inventory.</h2>
+  <ol class="system" aria-label="How the system fits together">
+    <li class="system-part">
+      <span class="system-tag mono">Client Web</span>
+      <p>This website. Anyone can ask Hbot and browse our branches.</p>
+    </li>
+    <li class="system-part">
+      <span class="system-tag mono">AI Service</span>
+      <p>Understands the question and looks up products and stock.</p>
+    </li>
+    <li class="system-part">
+      <span class="system-tag mono">Backoffice</span>
+      <p>Where branch staff keep each branch's stock up to date. Product details come from our product catalog service.</p>
+    </li>
+  </ol>
+</section>
+
+{# ===== SECTION: Closing call to action - links to /ask and /branches ===== -#}
+<section class="container about-section">
+  <div class="about-cta capsule capsule-cyan">
+    <h2>Got a question about stock?</h2>
+    <div class="about-cta-actions">
+      <a class="btn btn-inverse btn-lg" href="{{ url_for('ask') }}">Ask Hbot</a>
+      <a class="btn btn-lg about-cta-ghost" href="{{ url_for('branches') }}">See our branches</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{# ===== SECTION: Scripts - bot.js + inline script =====
+   The inline script attaches HBBot to #about-bot and makes a click "poke" it (STATE: data-state,
+   .is-poked, styled in bot.css). No network calls on this page. -#}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bot.js') }}" defer></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    var hb = window.HBBot && HBBot.attach(document.getElementById("about-bot"));
+    var btn = document.getElementById("about-bot-button");
+    if (hb && btn) btn.addEventListener("click", hb.poke);
+  });
+</script>
+{% endblock %}

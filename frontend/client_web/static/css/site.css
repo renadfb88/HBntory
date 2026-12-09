@@ -1,0 +1,179 @@
+/* Client Web: shared page chrome (header, container) */
+
+/* FILE GUIDE (site.css)
+   What: shared page chrome for every client_web page: container, header, main nav (with mobile menu),
+   kbd keys, footer, inner-page heading.
+   Who loads it: client_web/templates/base.html, so every client_web page (port 3000).
+   LOAD ORDER: after /ds/tokens.css, /ds/base.css, /ds/components.css; before the page file
+   (landing.css, ask.css, bot.css, branches.css, about.css), which may override it.
+   Light/dark: only tokens are used, so it follows the theme automatically.
+   
+   ===== SECTION: Container =====
+   Centered content column used by header, footer and page sections.
+   DESIGN: max width = --content-wide (tokens.css), side padding = --space-6. */
+.container {
+  width: 100%;
+  max-width: var(--content-wide);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+}
+/* @media (max-width: 640px): phones -> smaller side padding. */
+@media (max-width: 640px) {
+  .container { padding: 0 var(--space-4); }
+}
+
+/* ===== SECTION: Headings =====
+   DESIGN: in light mode every heading on the public site is the brand blue #0056F1; dark mode keeps --text.
+   Headings on fixed dark/blue panels (About page) set their own colour and are not affected. */
+h1, h2, h3, h4 { color: light-dark(#0056F1, var(--text)); }
+
+/* ===== SECTION: Header =====
+   Top bar with the wordmark and nav. DESIGN: bar height 76px (ask.css also uses 76px to size the chat; change both).
+   landing.css makes the header float over the hero. */
+/* DESIGN: the menu bar has its own shade (a step off the page colour) and a separator line underneath. */
+.site-header {
+  position: relative;
+  z-index: 10;
+  background: light-dark(#ECECEC, #0E1A24);
+  box-shadow: 0 1px 0 light-dark(#B8B8B8, #22384B);   /* separator line; a shadow so the bar stays 76px tall */
+}
+.site-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 76px;
+}
+.site-logo { font-size: 1.6rem; }
+/* Brand: logo mark (the "hb") followed by "ntory". A11Y: the link has aria-label, the image alt="" (decorative). */
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;   /* DESIGN: tight so logo + "ntory" read as one word */
+  color: var(--text);
+  text-decoration: none;
+}
+.brand-mark { display: block; width: 34px; height: auto; }
+.brand-mark-sm { width: 26px; }
+/* DESIGN: in dark mode a faint light outline keeps the navy part of the logo visible. */
+:root[data-theme="dark"] .brand-mark { filter: drop-shadow(0 0 1px rgba(238, 244, 248, .7)); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .brand-mark { filter: drop-shadow(0 0 1px rgba(238, 244, 248, .7)); } }
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ===== SECTION: Keyboard key =====
+   <kbd> keys, e.g. the "/" shortcut hint on the landing page. */
+kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.6em;
+  height: 1.6em;
+  padding: 0 .35em;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: .85em;
+  color: var(--text);
+}
+
+/* ===== SECTION: Main navigation =====
+   Pill links in the header. "Staff" link is separated with a left border (.nav-staff). */
+/* ---------- Main navigation ---------- */
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.nav-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+}
+.nav-link:hover { color: var(--text); background: var(--surface-3); }
+/* STATE: aria-current="page" marks the current page link. Set by the server in base.html (request.endpoint).
+   A11Y: the current page must look different from the others; keep a visible style. */
+.nav-link[aria-current="page"] { color: var(--text); background: var(--accent-soft); }
+.nav-staff { margin-left: var(--space-2); padding-left: var(--space-3); border-left: 1px solid var(--border); }
+/* STATE: hamburger button. site.js toggles aria-expanded="true"/"false" on it and .is-open on .nav-links.
+   The two icon lines (.m-top/.m-bot) rotate into an X when expanded. */
+.nav-menu-btn { display: none; }
+.nav-menu-btn path { transition: transform var(--dur-base) var(--ease-out); transform-origin: center; }
+.nav-menu-btn[aria-expanded="true"] .m-top { transform: translateY(4px) rotate(45deg); }
+.nav-menu-btn[aria-expanded="true"] .m-bot { transform: translateY(-4px) rotate(-45deg); }
+
+/* @media (max-width: 820px): tablet/phone -> hamburger button shows, nav links become a dropdown card
+   under the header, hidden until .is-open (set by site.js). Links get taller 48px tap targets. */
+@media (max-width: 820px) {
+  .nav-menu-btn { display: inline-flex; }
+  .nav-links {
+    position: absolute;
+    top: 68px;
+    right: var(--space-4);
+    left: var(--space-4);
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+    margin: 0;
+    padding: var(--space-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-3);
+  }
+  .nav-links.is-open { display: flex; animation: hb-rise var(--dur-base) var(--ease-out) both; }
+  .nav-link { width: 100%; min-height: 48px; font-size: var(--text-base); }
+  .nav-staff { margin: var(--space-1) 0 0; padding: var(--space-1) 0 0; border-left: 0; border-top: 1px solid var(--border); }
+}
+
+/* ===== SECTION: Footer =====
+   Bottom bar with links and a note. On the landing page (.page-landing body class) the top margin is removed. */
+/* ---------- Footer ---------- */
+.site-footer {
+  margin-top: var(--space-20);
+  border-top: 1px solid var(--border);
+}
+.page-landing .site-footer { margin-top: 0; }
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4) var(--space-8);
+  padding-block: var(--space-8);
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+.footer-links a { color: var(--text-muted); text-decoration: none; }
+.footer-links a:hover { color: var(--text); }
+.footer-note { margin: 0; }
+
+/* ===== SECTION: Inner page heading =====
+   Label + big h1 + lead used at the top of inner pages (branches, about).
+   DESIGN: h1 size is a clamp() here, not a token. .label-accent = cyan eyebrow label. */
+/* ---------- Page heading used by inner pages ---------- */
+.page-head { padding-top: var(--space-14); }
+.page-head h1 { margin: var(--space-4) 0 var(--space-5); font-size: clamp(2.4rem, 1.6rem + 3vw, 4rem); }
+.page-head .lead { max-width: 56ch; }
+.label-accent { color: var(--accent-text); }

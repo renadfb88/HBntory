@@ -1,0 +1,303 @@
+/* ==========================================================================
+   Landing page: hero over a moving line of sketch-style 3D boxes
+   ========================================================================== */
+
+/* FILE GUIDE (landing.css)
+   What: the landing page (/): full-height hero with headline, CTA, facts, and an animated winding line
+   of sketch-style boxes in perspective (SVG) drawn behind it by static/js/landing.js.
+   Who loads it: client_web/templates/landing.html only (body class .page-landing).
+   LOAD ORDER: after tokens/base/components and site.css.
+   Light/dark: SVG fills/strokes use light-dark() inline (box faces, hatching, shadows), so edit both sides when
+   restyling the scene. Everything else uses tokens.
+   
+   ===== SECTION: Hero layout ===== */
+/* Header floats over the hero so the scene runs behind it */
+.page-landing .site-header {
+  position: absolute;
+  inset: 0 0 auto 0;
+}
+
+/* Full-viewport hero. DESIGN: min-height 100svh; top padding leaves room for the floating header. */
+.hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding: 96px 0 var(--space-14);
+  overflow: hidden;
+  isolation: isolate;
+}
+
+/* ===== SECTION: Background scene + scrim =====
+   .hero-bg holds the SVG scene. .hero::before is a left-to-right fade from --bg so the headline stays readable. */
+/* ---------- Background layers ---------- */
+.hero-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
+
+/* A11Y: keep a scrim if you restyle the scene; text sits on top of moving graphics. */
+/* Scrim: keeps the headline readable over the scene */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(90deg,
+    var(--bg) 0%,
+    color-mix(in srgb, var(--bg) 82%, transparent) 30%,
+    transparent 56%);
+}
+
+/* DESIGN: scene position/size (top/left/width). --px/--py are a pointer parallax offset.
+   STATE: landing.js sets --px/--py inline on mouse move. */
+.floor-stage {
+  --px: 0px;
+  --py: 0px;
+  position: absolute;
+  top: 54%;
+  left: 76%;
+  width: min(1000px, 78vw);
+  aspect-ratio: 1.45;
+  transform: translate(-50%, -50%);
+  -webkit-mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+          mask-image: radial-gradient(closest-side, #000 70%, transparent 100%);
+}
+
+.floor {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: translate(var(--px), var(--py));
+  transition: transform 900ms var(--ease-out);
+}
+
+/* ===== SECTION: Box line (sketch style) =====
+   Drawn by landing.js: a winding line of boxes in perspective. Outlines are pen-like, sides turned away
+   from the light and the floor shadows are hatched (SVG patterns #hb-hatch-*).
+   DESIGN: one flat colour per box: blue #0056F1, the second box from the front is sand #F3CE90 (SAND_RANK in landing.js) (same in both modes).
+   Only the pen lines (outlines, hatching, tape) change between light and dark. */
+/* Faint dashed route the boxes follow */
+.route {
+  fill: none;
+  stroke: light-dark(rgba(0, 86, 241, .35), rgba(58, 125, 255, .35));
+  stroke-width: 2;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+
+/* Hatch patterns (pattern contents can't use classes from outside, so they are styled here) */
+.hatch-blue-bg   { fill: #0056F1; }
+.hatch-blue-line { stroke: light-dark(rgba(5, 8, 11, .55), rgba(238, 244, 248, .55)); stroke-width: 1.6; }
+.hatch-sand-bg   { fill: #F3CE90; }
+.hatch-sand-line { stroke: rgba(5, 8, 11, .45); stroke-width: 1.6; }
+.hatch-shadow-bg   { fill: transparent; }
+.hatch-shadow-line { stroke: light-dark(rgba(5, 8, 11, .7), rgba(158, 192, 255, .4)); stroke-width: 1.4; }
+
+/* Floor shadow under each box */
+.shadow { fill: url(#hb-hatch-shadow); stroke: none; }
+
+/* Box faces. STATE: landing.js sets .f-top / .f-lit / .f-shade every frame as boxes turn. */
+.bx polygon {
+  transition: fill 800ms var(--ease-in-out);   /* smooth hand-off of the sand colour */
+  stroke: light-dark(#05080B, #EEF4F8);
+  stroke-width: 1.8;
+  stroke-linejoin: round;
+}
+.bx .f-top,
+.bx .f-lit   { fill: #0056F1; }
+.bx .f-shade { fill: url(#hb-hatch-blue); }
+
+.bx.sand .f-top,
+.bx.sand .f-lit   { fill: #F3CE90; }
+.bx.sand .f-shade { fill: url(#hb-hatch-sand); }
+
+/* Packing tape line across the top */
+.bx .tape {
+  fill: none;
+  stroke: light-dark(rgba(5, 8, 11, .7), rgba(238, 244, 248, .7));
+  stroke-width: 1.4;
+}
+
+/* STATE: .is-target is added by landing.js to the box currently being "located". */
+.bx.is-target polygon { stroke: var(--brand-signal); stroke-width: 3; }   /* magenta: visible on blue and sand */
+
+/* STATE: .ping.is-on is toggled by landing.js to play the ring twice around the target carton. */
+/* Ping ring around the located carton */
+.ping {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.ping.is-on { animation: hb-ping 1.3s var(--ease-out) 2; }
+@keyframes hb-ping {
+  from { opacity: .9; transform: scale(.4) scaleY(.58); }
+  to   { opacity: 0;  transform: scale(1.8) scaleY(.58); }
+}
+
+/* ===== SECTION: "Located" tag =====
+   Small glass card that points at the located carton (product ID, qty, branch, filled with demo text by landing.js).
+   STATE: .is-on is added/removed by landing.js (fades in, hides after ~2.7s and on resize).
+   landing.js also sets its left/top position inline. */
+/* ---------- "Located" tag (HTML, positioned by JS over a carton) ---------- */
+.locate-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 10px 14px 11px;
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-md);
+  background: light-dark(rgba(255, 255, 255, .88), rgba(14, 26, 36, .82));
+  -webkit-backdrop-filter: blur(10px);
+          backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-2);
+  opacity: 0;
+  transform: translate(-50%, calc(-100% - 14px));
+  transition: opacity 350ms var(--ease-out), transform 350ms var(--ease-out);
+}
+.locate-tag.is-on {
+  opacity: 1;
+  transform: translate(-50%, calc(-100% - 24px));
+}
+.locate-tag::after {      /* pointer line down to the carton */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 1px;
+  height: 22px;
+  background: linear-gradient(var(--accent), transparent);
+}
+.locate-tag-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--accent-text);
+}
+.locate-tag-id   { font-size: var(--text-lg); font-weight: var(--weight-medium); color: var(--text); }
+.locate-tag-meta { font-size: var(--text-xs); color: var(--text-muted); }
+
+/* ===== SECTION: Hero content - eyebrow, title, lead, actions, facts =====
+   Text column on top of the scene. */
+/* ---------- Content ---------- */
+.hero-content { position: relative; }
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--accent-text);
+}
+/* DESIGN: pulsing "live" dot next to the eyebrow (2s loop). */
+.live-dot {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.live-dot::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--accent);
+  animation: hb-live 2s var(--ease-out) infinite;
+}
+@keyframes hb-live {
+  from { opacity: .8; transform: scale(.5); }
+  to   { opacity: 0;  transform: scale(1.6); }
+}
+
+/* DESIGN: hero headline size is a clamp() here (not --text-display). .hero-accent is the cyan gradient text,
+   with separate light/dark gradient stops. */
+.hero-title {
+  max-width: 11ch;
+  margin: var(--space-5) 0 var(--space-6);
+  font-size: clamp(3rem, 1.4rem + 5.4vw, 6rem);
+}
+.hero-accent {
+  color: light-dark(#0056F1, var(--text));   /* DESIGN: button blue in light mode; white like the rest of the headline in dark mode */
+}
+
+.hero-lead { max-width: 46ch; }
+
+/* CTA row: main button (.hero-cta, with glow) and the keyboard hint (.hero-hint). */
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  margin-top: var(--space-10);
+}
+.hero-cta { box-shadow: var(--glow); }
+.hero-cta svg { transition: transform var(--dur-base) var(--ease-out); }
+.hero-cta:hover svg { transform: translateX(4px); }
+.hero-hint { font-size: var(--text-sm); }
+
+.hero-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: var(--space-14) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hero-facts li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.hero-facts li::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* @media (max-width: 900px): tablet/phone -> scene moves to the lower middle at half opacity, scrim fades
+   top-to-bottom instead of left-to-right, content aligns to the top, "located" tag is hidden. */
+/* ---------- Tablet / mobile: scene sits behind the text ---------- */
+@media (max-width: 900px) {
+  .floor-stage {
+    left: 50%;
+    top: 74%;
+    width: 760px;
+    opacity: .5;
+  }
+  .hero::before {
+    background: linear-gradient(180deg,
+      var(--bg) 0%,
+      color-mix(in srgb, var(--bg) 70%, transparent) 55%,
+      transparent 100%);
+  }
+  .hero { align-items: flex-start; padding-top: 120px; }
+  .locate-tag { display: none; }
+}
+
+/* @media (max-width: 640px): phones -> CTA goes full width, keyboard hint hidden. */
+@media (max-width: 640px) {
+  .hero-actions { gap: var(--space-3); }
+  .hero-cta { width: 100%; }
+  .hero-hint { display: none; }   /* no "/" key on phones */
+}
+
+/* A11Y: @media (prefers-reduced-motion: reduce) -> landing.js draws one still frame; no pulse, no parallax.
+   Keep this when adding new animations to the scene. */
+/* ---------- Reduced motion: a calm, still scene ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .live-dot::after { display: none; }
+  .floor { transition: none; }
+}

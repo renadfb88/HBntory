@@ -1,0 +1,24 @@
+{# =====================================================================
+   FILE: branches.html - read-only list of branches. Route: GET /branches (page route: to be added by the backend team, see docs/FRONTEND.md). ROLE: admin.
+   DATA: GET /api/branches -> data[] {id, name, location}  (backoffice.js, section "Branches").
+   Branches come from seed data; the API has no create/edit/delete (docs/api_contract.md), so
+   there are no buttons for that here.
+   JS hooks: [data-page="branches"], #branches-body.
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% block title %}Branches{% endblock %}
+{% block crumb %}Branches{% endblock %}
+{% block page_title %}Branches{% endblock %}
+{% block page_sub %}Branches are set up by the system. Assign store managers to them from Users.{% endblock %}
+{% block content %}
+<div data-page="branches">
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Branch</th><th>Location</th><th class="num">Store managers</th></tr></thead>
+      <tbody id="branches-body">
+        <tr><td colspan="3"><div class="empty">Loading branches…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,226 @@
+/* ==========================================================================
+   Our branches: schematic map + branch cards
+   ========================================================================== */
+/* FILE GUIDE (branches.css)
+   What: "Our branches" page (/branches): schematic SVG map on the left (sticky), branch cards on the right
+   with status badge, address/phone, opening hours table, services and action buttons.
+   Who loads it: client_web/templates/branches.html only (body class .page-branches).
+   LOAD ORDER: after tokens/base/components and site.css.
+   JS: static/js/branches.js computes open/closed from the hours the server renders into each card
+   (data-hours) and links map pins <-> cards on hover/focus.
+   Light/dark: tokens plus a few light-dark() map fills (water, park, streets).
+   
+   ===== SECTION: Layout =====
+   Two columns: map | cards. */
+.branches-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: start;
+  margin-top: var(--space-14);
+}
+
+/* ===== SECTION: Map =====
+   DESIGN: map background is --surface-2 with a soft --accent-soft centre glow. Water/park/street colours are
+   set right here with light-dark(). Route lines are dashed --accent and drift (6s loop).
+   BACKEND: pin positions and route lines come from branch data (map x/y) rendered by the server template. */
+/* ---------- Map ---------- */
+.branch-map-wrap { position: sticky; top: var(--space-6); }
+.branch-map { margin: 0; padding: var(--space-4); overflow: hidden; }
+.branch-map svg {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-lg);
+  background:
+    radial-gradient(circle at 50% 46%, var(--accent-soft), transparent 60%),
+    var(--surface-2);
+}
+.map-water { fill: light-dark(rgba(0, 86, 241, .12), rgba(0, 86, 241, .10)); }
+.map-park  { fill: light-dark(rgba(23, 178, 106, .12), rgba(23, 178, 106, .12)); }
+.map-streets path {
+  fill: none;
+  stroke: light-dark(rgba(14, 26, 36, .10), rgba(255, 255, 255, .07));
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+.map-routes path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: .5;
+  stroke-dasharray: 1.4 1.4;
+  opacity: .55;
+  animation: hb-route 6s linear infinite;
+}
+@keyframes hb-route { to { stroke-dashoffset: -28; } }
+
+.map-pin { cursor: pointer; }
+.map-pin text {
+  font-family: var(--font-mono);
+  font-size: 3px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  fill: var(--text-muted);
+  transition: fill var(--dur-fast) var(--ease-out);
+}
+/* Closed pins are grey (--slate-400); open pins turn cyan and pulse a halo. */
+.map-pin-dot {
+  fill: var(--slate-400);
+  stroke: var(--surface);
+  stroke-width: .8;
+  transition: r var(--dur-base) var(--ease-out);
+}
+.map-pin-halo { fill: transparent; transform-box: fill-box; transform-origin: center; }
+/* STATE / BACKEND: .is-open on .map-pin is toggled by branches.js from the branch hours (server data) and
+   the visitor's clock. */
+.map-pin.is-open .map-pin-dot { fill: var(--accent); }
+.map-pin.is-open .map-pin-halo {
+  fill: var(--accent);
+  opacity: 0;
+  animation: hb-halo 2.6s var(--ease-out) infinite;
+}
+@keyframes hb-halo {
+  from { opacity: .35; transform: scale(.4); }
+  to   { opacity: 0;   transform: scale(1.4); }
+}
+/* STATE: .is-hot is toggled by branches.js on the pin AND its card while either one is hovered/focused. */
+.map-pin.is-hot .map-pin-dot { r: 3.6; }
+.map-pin.is-hot text, .map-pin:focus-visible text { fill: var(--text); font-weight: 600; }
+/* A11Y: pins are focusable; the focus style is the --focus stroke on the dot plus bold label. Keep a visible change. */
+.map-pin:focus-visible { outline: none; }
+.map-pin:focus-visible .map-pin-dot { stroke: var(--focus); stroke-width: 1.2; }
+
+/* Legend under the map ("Open now" key dot etc.). */
+.map-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-5);
+  align-items: center;
+  padding: var(--space-4) var(--space-2) var(--space-1);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.map-caption .subtle { margin-left: auto; }
+.map-key { display: inline-flex; align-items: center; gap: 6px; }
+.key-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--slate-400); }
+.key-dot.is-open { background: var(--accent); }
+
+/* ===== SECTION: Branch cards =====
+   Each branch is a .card.branch (card look from components.css). */
+/* ---------- Branch cards ---------- */
+.branch-list {
+  display: grid;
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.branch {
+  display: grid;
+  gap: var(--space-5);
+  scroll-margin-top: var(--space-8);
+  transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
+}
+/* STATE: .is-hot = linked map pin is hovered (branches.js). :target = card reached via /branches#<id>
+   (e.g. from a branch link in an Ask answer) -> cyan border + glow. */
+.branch.is-hot { border-color: var(--accent-border); transform: translateY(-2px); }
+.branch:target { border-color: var(--accent); box-shadow: var(--glow), var(--shadow-2); }
+
+/* ===== SECTION: Spotlight (branch selected from the map) =====
+   STATE: branches.js adds body.branch-focus and .is-selected on the chosen card + pin.
+   DESIGN: blur amount, fade and scale of the other cards are the knobs below. */
+.branch { position: relative; transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out),
+          transform var(--dur-base) var(--ease-out), filter var(--dur-slow) var(--ease-out), opacity var(--dur-slow) var(--ease-out); }
+.branch-focus .branch:not(.is-selected) {
+  filter: blur(3px) saturate(.6);
+  opacity: .4;
+  transform: scale(.97);
+  cursor: pointer;
+}
+.branch-focus .branch:not(.is-selected):hover { filter: blur(1px) saturate(.8); opacity: .7; }
+.branch.is-selected {
+  z-index: 1;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft), var(--glow), var(--shadow-3);
+  transform: scale(1.02);
+}
+.branch.is-selected .branch-name { color: var(--accent-text); }
+/* Map: other pins fade, the selected pin grows with a ring */
+.branch-focus .map-pin:not(.is-selected) { opacity: .35; }
+.map-pin { transition: opacity var(--dur-slow) var(--ease-out); }
+.map-pin.is-selected .map-pin-dot { r: 4.2; fill: var(--accent); stroke-width: 1.2; }
+.map-pin.is-selected text { fill: var(--text); font-weight: 700; }
+.branch-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: var(--space-4); }
+.branch-head .label { margin: 0; }
+.branch-name { margin: var(--space-1) 0 0; font-size: var(--text-2xl); }
+/* STATE / BACKEND: status badge class is set by branches.js from the server hours: badge-success = open,
+   badge-warning = closing within 60 min, badge-plain = closed. The card also gets .is-open when open. */
+.branch-status.badge-plain { background: var(--surface-3); color: var(--text-muted); }
+
+.branch-info { display: grid; gap: var(--space-2); margin: 0; }
+.branch-info dd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--text-muted);
+}
+.branch-info svg { flex: none; color: var(--accent-text); }
+.branch-info a { color: var(--text); text-decoration: none; }
+.branch-info a:hover { text-decoration: underline; }
+
+/* ===== SECTION: Opening hours =====
+   A <details> dropdown with the week table. Chevron flips when [open].
+   STATE: tr.is-today is set by branches.js for today's row and shows a "Today" pill. */
+/* Hours */
+.branch-hours { border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.branch-hours summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) 0;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+  cursor: pointer;
+  list-style: none;
+}
+.branch-hours summary::-webkit-details-marker { display: none; }
+.branch-hours summary svg { transition: transform var(--dur-base) var(--ease-out); color: var(--text-muted); }
+.branch-hours[open] summary svg { transform: rotate(180deg); }
+.hours-table { margin-bottom: var(--space-3); font-size: var(--text-sm); }
+.hours-table th, .hours-table td { padding: 6px 0; font-weight: var(--weight-regular); color: var(--text-muted); text-align: left; }
+.hours-table td { text-align: right; }
+.hours-table tr.is-today th, .hours-table tr.is-today td { color: var(--text); font-weight: var(--weight-semibold); }
+.hours-table tr.is-today th::after {
+  content: "Today";
+  margin-left: var(--space-2);
+  padding: 1px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: var(--text-2xs);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.branch-services { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.branch-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* @media (max-width: 900px): single column, map above the cards and no longer sticky. */
+/* ---------- Narrow screens: map on top, not sticky ---------- */
+@media (max-width: 900px) {
+  .branches-layout { grid-template-columns: minmax(0, 1fr); margin-top: var(--space-10); }
+  .branch-map-wrap { position: static; }
+}
+/* @media (max-width: 640px): phones -> card action buttons stretch to share the row, map caption note wraps. */
+@media (max-width: 640px) {
+  .branch-actions .btn { flex: 1; }
+  .map-caption .subtle { margin-left: 0; width: 100%; }
+}
+
+/* A11Y: @media (prefers-reduced-motion: reduce) -> no route drift, no pin halo, no card lift. */
+@media (prefers-reduced-motion: reduce) {
+  .map-routes path, .map-pin.is-open .map-pin-halo { animation: none; }
+  .branch { transition: none; }
+  .map-pin { transition: none; }
+}

@@ -1,0 +1,277 @@
+<!-- FILE GUIDE (styleguide.html)
+     Static living styleguide for the HBntory design system. Open it directly in a browser, or via /ds/styleguide.html.
+     It loads theme.js, tokens.css, base.css and components.css from this folder (same order as the apps)
+     and shows every shared component in both themes (use the toggle top right).
+     Use it to check a restyle: change tokens.css, reload, flip the theme.
+     The <style> block below is layout for this page only; it is not used by the apps.
+     The script at the bottom builds the token swatches and reads their live hex values. -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HBntory Design System</title>
+  <!-- LOAD ORDER: theme.js first (no defer) so the saved theme applies before paint, then fonts, then the CSS in order. -->
+  <script src="theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allerta&family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="components.css">
+  <style>
+    /* Layout for this preview page only */
+    .sg { max-width: 1120px; margin: 0 auto; padding: var(--space-8) var(--space-4) var(--space-20); }
+    .sg-top { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
+    .sg-hero { padding: var(--space-14) 0 var(--space-10); }
+    .sg-hero .display { margin: var(--space-3) 0 var(--space-4); }
+    .sg-section { margin-top: var(--space-14); }
+    .sg-section > h2 { margin-bottom: var(--space-2); }
+    .sg-section > .muted { margin-bottom: var(--space-6); max-width: 64ch; }
+    .sg-grid { display: grid; gap: var(--space-4); }
+    .sg-grid-2 { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+    .sg-row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
+
+    .sg-capsules { display: grid; gap: 0; }
+    .sg-capsules .capsule { min-height: 128px; display: flex; justify-content: space-between; align-items: flex-start; }
+    .sg-capsules .capsule + .capsule { margin-top: -36px; }
+    .sg-capsules .capsule h3 { font-size: clamp(1.75rem, 1.2rem + 2vw, 2.5rem); font-weight: 800; letter-spacing: var(--tracking-display); }
+    .sg-capsules .meta { text-align: right; font-family: var(--font-mono); font-size: var(--text-sm); letter-spacing: .08em; }
+    .sg-capsules .meta span { display: block; font-size: var(--text-2xs); letter-spacing: var(--tracking-label); opacity: .7; margin-top: 4px; }
+    .sg-gradient { margin-top: var(--space-6); height: 56px; border-radius: var(--radius-pill); background: var(--gradient-brand); display: grid; place-items: center; color: #fff; box-shadow: var(--shadow-2); }
+    .sg-gradient .label { color: #fff; letter-spacing: .6em; }
+
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--space-3); }
+    .swatch { border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); }
+    .swatch-color { height: 64px; border-bottom: 1px solid var(--border); }
+    .swatch-info { padding: var(--space-3); display: grid; gap: 2px; }
+    .swatch-info code { font-family: var(--font-mono); font-size: var(--text-xs); }
+    .swatch-info .hex { font-family: var(--font-mono); font-size: var(--text-2xs); color: var(--text-muted); text-transform: uppercase; }
+
+    .type-row { display: grid; grid-template-columns: 150px 1fr; gap: var(--space-4); align-items: baseline; padding: var(--space-4) 0; border-bottom: 1px solid var(--border); }
+    @media (max-width: 640px) { .type-row { grid-template-columns: 1fr; gap: var(--space-1); } }
+
+    .answer-q { font-family: var(--font-display); font-weight: 700; font-size: var(--text-xl); letter-spacing: var(--tracking-heading); }
+    .answer-text { margin: var(--space-3) 0 var(--space-4); color: var(--text-muted); }
+    .answer-text strong { color: var(--text); }
+    .answer-card { border-radius: var(--radius-xl); }
+    .answer-unavail { border-color: var(--signal-soft); }
+    .answer-unavail .answer-q::before { content: ""; display: inline-block; width: .3em; height: .3em; background: var(--signal); margin-right: .4em; vertical-align: .15em; }
+  </style>
+</head>
+<body>
+  <!-- A11Y: skip link, appears on keyboard focus (base.css). -->
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="sg">
+    <header class="sg-top">
+      <a class="wordmark" href="#" style="font-size: 1.75rem;">hbntory</a>
+      <div class="sg-row">
+        <span class="label">Design system · v0.1</span>
+        <!-- STATE: data-theme-toggle makes this a theme switch (theme.js). Sun/moon icon swap is in components.css. -->
+        <button class="btn btn-icon theme-toggle" type="button" data-theme-toggle>
+          <svg class="i-moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="i-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="sg-hero">
+        <span class="label">Brand system · HBntory</span>
+        <h1 class="display">the system<span style="color: var(--signal)">.</span></h1>
+        <p class="lead" style="max-width: 52ch;">One set of tokens for the Client Web and the Backoffice. Every colour is defined once and adapts to light and dark mode.</p>
+      </section>
+
+      <!-- SECTION: Brand palette - capsules + gradient strip. Fixed colours, same in both themes. -->
+      <!-- Brand palette -->
+      <section class="sg-section">
+        <h2>Brand palette</h2>
+        <p class="muted">These four colours stay the same in both modes. Cyan is the only accent. It is used as a fill with black text, or as text on dark backgrounds, and never as text on white.</p>
+        <div class="sg-capsules">
+          <div class="capsule capsule-black"><h3>Black</h3><div class="meta">#05080B<span>BASE</span></div></div>
+          <div class="capsule capsule-slate"><h3>Slate</h3><div class="meta">#0E1A24<span>DEPTH</span></div></div>
+          <div class="capsule capsule-cyan"><h3>Blue</h3><div class="meta">#0056F1<span>ACCENT</span></div></div>
+          <div class="capsule capsule-white"><h3>White</h3><div class="meta">#FFFFFF<span>TEXT + LIGHT</span></div></div>
+        </div>
+        <div class="sg-gradient"><span class="label">Gradient</span></div>
+      </section>
+
+      <!-- SECTION: Theme tokens - swatches are generated by the script at the bottom. To show another token, add its name to the TOKENS list there. -->
+      <!-- Semantic tokens -->
+      <section class="sg-section">
+        <h2>Theme tokens</h2>
+        <p class="muted">These are the names to use in code. Switch the theme (top right) and every value below changes. The hex codes are read live from the page.</p>
+        <div class="swatches" id="swatches"></div>
+      </section>
+
+      <!-- SECTION: Typography - display, h1-h3, body, mono and label samples. -->
+      <!-- Typography -->
+      <section class="sg-section">
+        <h2>Typography</h2>
+        <p class="muted">Inter Tight for headlines, Inter for reading, IBM Plex Mono for product IDs, quantities and labels. Monospace numbers line up neatly in stock tables.</p>
+        <div>
+          <div class="type-row"><span class="label">Display</span><span class="display" style="font-size: clamp(2.5rem, 1.5rem + 4vw, 4rem);">ask our stock.</span></div>
+          <div class="type-row"><span class="label">H1</span><h1>Stock for Downtown branch</h1></div>
+          <div class="type-row"><span class="label">H2</span><h2>Products in stock</h2></div>
+          <div class="type-row"><span class="label">H3</span><h3>Wireless Headphones X200</h3></div>
+          <div class="type-row"><span class="label">Body</span><p>Downtown has 42 units available. Harbor has 12, and Northside is out of stock.</p></div>
+          <div class="type-row"><span class="label">Mono</span><span class="mono">PRD-00184 · qty 42 · updated 14:32</span></div>
+          <div class="type-row"><span class="label">Label</span><span class="label">Stock · Downtown · 3 branches</span></div>
+        </div>
+      </section>
+
+      <!-- SECTION: Controls - all button variants, chips, and badges (stock statuses use badge-accent/-warning/-danger). -->
+      <!-- Controls -->
+      <section class="sg-section">
+        <h2>Controls</h2>
+        <p class="muted">Pill shapes, a 44px minimum touch target, and a cyan glow on primary actions.</p>
+        <div class="sg-grid">
+          <div class="sg-row">
+            <button class="btn btn-primary">Ask</button>
+            <button class="btn">Secondary</button>
+            <button class="btn btn-inverse">Inverse</button>
+            <button class="btn btn-ghost">Ghost</button>
+            <button class="btn btn-danger">Remove stock</button>
+            <button class="btn btn-primary" disabled>Disabled</button>
+            <button class="btn btn-sm">Small</button>
+          </div>
+          <div class="sg-row">
+            <button class="chip">Which branch has product X?</button>
+            <button class="chip">What can I find in Downtown?</button>
+            <button class="chip" aria-pressed="true">Downtown</button>
+          </div>
+          <div class="sg-row">
+            <span class="badge badge-accent">In stock</span>
+            <span class="badge badge-warning">Low stock</span>
+            <span class="badge badge-danger">Out of stock</span>
+            <span class="badge badge-success">Active</span>
+            <span class="badge">Deleted</span>
+            <span class="badge badge-signal">Unavailable</span>
+            <span class="badge badge-plain">Admin</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: Client Web pieces - ask bar, answer card with stock bars (ok / is-low / is-empty), loader, unavailable state. -->
+      <!-- Client web preview -->
+      <section class="sg-section">
+        <h2>Client Web pieces</h2>
+        <p class="muted">The ask bar and the three states an answer card can be in: answered, loading, and unavailable.</p>
+
+        <form class="askbar" onsubmit="return false" role="search" style="max-width: 760px;">
+          <label for="ask" class="sr-only">Ask about products and stock</label>
+          <input id="ask" type="text" placeholder="Which branch has stock of Wireless Headphones?">
+          <button class="btn btn-primary" type="submit">Ask
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </form>
+
+        <div class="sg-grid sg-grid-2" style="margin-top: var(--space-6);">
+          <article class="card answer-card rise-in">
+            <div class="card-header">
+              <span class="label">Answer</span>
+              <span class="badge badge-accent">2 of 3 branches</span>
+            </div>
+            <p class="answer-q">Which branch has Wireless Headphones X200?</p>
+            <p class="answer-text">You'll find them at <strong>Downtown</strong> (42 units) and <strong>Harbor</strong> (6 units). Northside is out of stock.</p>
+            <div class="stock-row"><span class="stock-row-name">Downtown</span><div class="stockbar" style="--value: 84"></div><span class="stock-row-qty">42</span></div>
+            <div class="stock-row"><span class="stock-row-name">Harbor</span><div class="stockbar is-low" style="--value: 12"></div><span class="stock-row-qty">6</span></div>
+            <div class="stock-row"><span class="stock-row-name">Northside</span><div class="stockbar is-empty" style="--value: 0"></div><span class="stock-row-qty">0</span></div>
+            <div class="sources">
+              <span class="label" style="letter-spacing: .12em;">Checked</span>
+              <span class="source">Product API</span>
+              <span class="source">Stock DB</span>
+              <span class="source">3 branches</span>
+            </div>
+          </article>
+
+          <div class="sg-grid">
+            <article class="card answer-card">
+              <div class="card-header"><span class="label">Checking stock…</span></div>
+              <p class="answer-q">What products can I find in Harbor?</p>
+              <div class="loader-gradient" style="margin: var(--space-4) 0;"></div>
+              <div class="sg-grid" style="gap: var(--space-2);">
+                <div class="skeleton" style="width: 90%"></div>
+                <div class="skeleton" style="width: 70%"></div>
+              </div>
+            </article>
+
+            <article class="card answer-card answer-unavail">
+              <div class="card-header">
+                <span class="label">Answer</span>
+                <span class="badge badge-signal">Not available</span>
+              </div>
+              <p class="answer-q">What's the price of product PRD-99999?</p>
+              <p class="answer-text" style="margin-bottom: 0;">I couldn't find product <span class="mono">PRD-99999</span> in the product catalog, so I can't give you its details.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION: Backoffice pieces - table, form field with an error (aria-invalid), select, success alert. -->
+      <!-- Backoffice preview -->
+      <section class="sg-section">
+        <h2>Backoffice pieces</h2>
+        <p class="muted">Tables, form fields and messages. Status colours like "low stock" and "can't go below zero" come from the same tokens.</p>
+        <div class="sg-grid sg-grid-2">
+          <div class="table-wrap">
+            <table class="table">
+              <thead><tr><th>Product ID</th><th>Name</th><th class="num">Qty</th><th>Status</th></tr></thead>
+              <tbody>
+                <tr><td class="mono">PRD-00184</td><td>Wireless Headphones X200</td><td class="num">42</td><td><span class="badge badge-accent">In stock</span></td></tr>
+                <tr><td class="mono">PRD-00211</td><td>USB-C Charger 65W</td><td class="num">4</td><td><span class="badge badge-warning">Low</span></td></tr>
+                <tr><td class="mono">PRD-00307</td><td>Mechanical Keyboard K8</td><td class="num">0</td><td><span class="badge badge-danger">Empty</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card sg-grid" style="gap: var(--space-4);">
+            <div class="field">
+              <label class="field-label" for="qty">Quantity to remove</label>
+              <input class="input mono" id="qty" type="number" value="10" aria-invalid="true" aria-describedby="qty-err">
+              <span class="field-error" id="qty-err">Only 4 units in stock. You can't remove more than that.</span>
+            </div>
+            <div class="field">
+              <label class="field-label" for="branch">Branch</label>
+              <select class="select" id="branch"><option>Downtown</option><option>Harbor</option><option>Northside</option></select>
+              <span class="field-hint">Admins can change a user's branch.</span>
+            </div>
+            <div class="alert alert-success"><strong>Stock added.</strong> 12 units of PRD-00211 added to Downtown.</div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    /* Build the token swatches and show the live hex value for the current theme */
+    const TOKENS = [
+      "--bg", "--surface", "--surface-2", "--surface-3", "--border", "--border-strong",
+      "--text", "--text-muted", "--text-subtle", "--accent", "--accent-text", "--accent-soft",
+      "--success", "--warning", "--danger", "--signal", "--stock-low", "--focus"
+    ];
+    const grid = document.getElementById("swatches");
+    grid.innerHTML = TOKENS.map(t => `
+      <div class="swatch">
+        <div class="swatch-color" style="background: var(${t})"></div>
+        <div class="swatch-info"><code>${t}</code><span class="hex" data-token="${t}"></span></div>
+      </div>`).join("");
+
+    function toHex(rgb) {
+      const m = rgb.match(/[\d.]+/g);
+      if (!m) return rgb;
+      const [r, g, b, a] = m.map(Number);
+      const hex = "#" + [r, g, b].map(v => Math.round(v).toString(16).padStart(2, "0")).join("");
+      return a !== undefined && a < 1 ? `${hex} · ${Math.round(a * 100)}%` : hex;
+    }
+    function refreshHex() {
+      document.querySelectorAll("#swatches .swatch").forEach(el => {
+        const color = getComputedStyle(el.querySelector(".swatch-color")).backgroundColor;
+        el.querySelector(".hex").textContent = toHex(color);
+      });
+    }
+    refreshHex();
+    document.addEventListener("themechange", () => requestAnimationFrame(refreshHex));
+    matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => requestAnimationFrame(refreshHex));
+  </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{# =====================================================================
+   FILE: alerts.html - low and out-of-stock products at the manager's branch. ROLE: store_manager.
+   BACKEND (route needed): GET /alerts -> render_template("alerts.html"), @role_required("store_manager").
+   DATA: GET /api/stock (exists): rows whose status is low_stock / out_of_stock, with the backend's
+     alert message. GET /api/products for names. (backoffice.js, section "Alerts")
+   Alerts clear on their own once stock is back above 5 (LOW_STOCK_THRESHOLD in routes.py).
+   JS hooks: [data-page="alerts"], #alerts.
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% block title %}Alerts{% endblock %}
+{% block crumb %}Alerts{% endblock %}
+{% block page_title %}Alerts{% endblock %}
+{% block page_sub %}Products at {{ g.user.branch.name }} with 5 units or fewer. They clear on their own once stock is back up.{% endblock %}
+{% block content %}
+<div data-page="alerts" id="alerts">
+  <div class="panel"><div class="empty">Loading…</div></div>
+</div>
+{% endblock %}

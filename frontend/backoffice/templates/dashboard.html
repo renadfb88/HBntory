@@ -1,0 +1,113 @@
+{# =====================================================================
+   FILE: dashboard.html - store manager's branch dashboard. ROLE: store_manager.
+   BACKEND (route needed): GET /dashboard -> render_template("dashboard.html"), @role_required("store_manager").
+   DATA (backoffice.js, section "Manager dashboard"):
+     GET /api/stock      (exists)  -> KPIs, "Needs attention", "Units by category"
+     GET /api/products   (exists)  -> product names + categories
+     GET /api/stock/movements (NOT IN THE BACKEND YET, see docs/FRONTEND.md) -> "Changes today",
+         "Stock flow" chart and "Recent changes". Until it exists those parts show a "not available yet" note.
+   JS hooks: [data-page="dashboard"], [data-kpi=...], #flow-chart, #flow-table, #attention, #bars, #recent.
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+{% block page_title %}{{ g.user.branch.name }} branch{% endblock %}
+{% block page_sub %}Hi {{ g.user.username }}, here's your branch's stock today{% endblock %}
+{% block actions %}
+  <a class="btn btn-ghost" href="/stock/update?kind=remove">{{ icon("out", 16) }} Remove stock</a>
+  <a class="btn btn-primary" href="/stock/update?kind=add">{{ icon("plus", 16) }} Add stock</a>
+{% endblock %}
+
+{% block content %}
+<div data-page="dashboard">
+  {# ===== SECTION: KPI cards ===== #}
+  <section class="kpis" aria-label="Key numbers">
+    <a class="kpi" href="/stock?show=in_stock">
+      <span class="kpi-top"><span class="kpi-icon">{{ icon("box", 16) }}</span>Products in stock</span>
+      <span class="kpi-value" data-kpi="in_stock">–</span>
+      <span class="kpi-note">At {{ g.user.branch.name }}</span>
+    </a>
+    <a class="kpi" href="/stock">
+      <span class="kpi-top"><span class="kpi-icon">{{ icon("units", 16) }}</span>Units on hand</span>
+      <span class="kpi-value" data-kpi="units">–</span>
+      <span class="kpi-note">All products</span>
+    </a>
+    <a class="kpi" href="/stock?show=low_stock">
+      <span class="kpi-top"><span class="kpi-icon is-warning">{{ icon("alert", 16) }}</span>Low stock</span>
+      <span class="kpi-value" data-kpi="low">–</span>
+      <span class="kpi-note">5 units or fewer</span>
+    </a>
+    <a class="kpi" href="/stock?show=out_of_stock">
+      <span class="kpi-top"><span class="kpi-icon is-danger">{{ icon("box", 16) }}</span>Out of stock</span>
+      <span class="kpi-value" data-kpi="out">–</span>
+      <span class="kpi-note">At zero</span>
+    </a>
+    <a class="kpi" href="/history">
+      <span class="kpi-top"><span class="kpi-icon">{{ icon("swap", 16) }}</span>Changes today</span>
+      <span class="kpi-value" data-kpi="today">–</span>
+      <span class="kpi-note" data-kpi-note="today">Since midnight</span>
+    </a>
+  </section>
+
+  <div class="grid-dash">
+    {# ===== SECTION: stock flow chart - last 14 days (needs the movements API) ===== #}
+    <section class="panel span-8" aria-labelledby="flow-title">
+      <div class="panel-head">
+        <div>
+          <p class="label panel-kicker">Last 14 days</p>
+          <h2 class="panel-title" id="flow-title">Stock flow (units)</h2>
+        </div>
+        <ul class="legend" aria-label="Legend">
+          <li><span class="swatch swatch-in"></span>Added</li>
+          <li><span class="swatch swatch-out"></span>Removed</li>
+        </ul>
+      </div>
+      <div class="chart" id="flow-chart"><div class="chart-tip" role="presentation"></div></div>
+      <details class="chart-table" id="flow-table" hidden>
+        <summary>View as table</summary>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>Day</th><th class="num">Added</th><th class="num">Removed</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+
+    {# ===== SECTION: needs attention - lowest stock first ===== #}
+    <section class="panel span-4" aria-labelledby="att-title">
+      <div class="panel-head">
+        <div>
+          <p class="label panel-kicker">Priority</p>
+          <h2 class="panel-title" id="att-title">Needs attention</h2>
+        </div>
+        <a class="panel-link" href="/alerts">All alerts →</a>
+      </div>
+      <div id="attention"><div class="empty">Loading…</div></div>
+    </section>
+
+    {# ===== SECTION: units by category (category from the Product API) ===== #}
+    <section class="panel span-5" aria-labelledby="bars-title">
+      <div class="panel-head">
+        <div>
+          <p class="label panel-kicker">Your shelves</p>
+          <h2 class="panel-title" id="bars-title">Units by category</h2>
+        </div>
+      </div>
+      <ul class="hbars" id="bars"><li class="empty">Loading…</li></ul>
+    </section>
+
+    {# ===== SECTION: recent changes (needs the movements API) ===== #}
+    <section class="panel span-7" aria-labelledby="recent-title">
+      <div class="panel-head">
+        <div>
+          <p class="label panel-kicker">Latest</p>
+          <h2 class="panel-title" id="recent-title">Recent changes</h2>
+        </div>
+        <a class="panel-link" href="/history">Full history →</a>
+      </div>
+      <div id="recent"><div class="empty">Loading…</div></div>
+    </section>
+  </div>
+</div>
+{% endblock %}

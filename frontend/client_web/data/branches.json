@@ -1,0 +1,31 @@
+{
+  "_note": "The two real branches from the backoffice seed (backend/backoffice/seed.py: name + location). address, phone, hours and services are NOT in the database yet: add them here (or to the Branch model) and the page shows them automatically. map x/y place the pins on the schematic map (0-100 x 0-84).",
+  "branches": [
+    {
+      "id": "malqa",
+      "name": "Malqa District",
+      "area": "Riyadh",
+      "address": null,
+      "phone": null,
+      "hours": null,
+      "services": [],
+      "map": {
+        "x": 38,
+        "y": 24
+      }
+    },
+    {
+      "id": "olaya",
+      "name": "Olaya District",
+      "area": "Riyadh",
+      "address": null,
+      "phone": null,
+      "hours": null,
+      "services": [],
+      "map": {
+        "x": 62,
+        "y": 58
+      }
+    }
+  ]
+}

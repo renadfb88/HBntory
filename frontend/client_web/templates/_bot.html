@@ -1,0 +1,24 @@
+{# =====================================================================
+   FILE: templates/_bot.html - the Hbot face macro. Not a page; no route of its own.
+   Imported by ask.html (big bot in the intro + small bot in each answer) and about.html ("Meet Hbot").
+   Pairs with: static/css/bot.css (all looks and moods), static/js/bot.js (HBBot.attach: eyes, blinks, moods).
+   Params: id (needed if JS attaches to it), size (sets CSS var --bot), state (first data-state), extra_class.
+   STATE: bot.js / ask.js change data-state (idle | listening | thinking | happy | confused | offline),
+   add .is-blinking / .is-poked, and set CSS vars --look-x / --look-y. All styled in bot.css.
+   .bot-mouth is hidden except in the happy (smile) and confused/offline (frown) moods.
+   No BACKEND data. Do not add comments inside the macro body below: its output is used inline.
+   ===================================================================== -#}
+{# The HBntory bot: just a face and two eyes. States are set with data-state:
+   idle | listening | thinking | happy | confused | offline #}
+{% macro bot(id="", size="", state="idle", extra_class="") -%}
+<div class="bot {{ extra_class }}"{% if id %} id="{{ id }}"{% endif %} data-state="{{ state }}"{% if size %} style="--bot: {{ size }}"{% endif %} aria-hidden="true">
+  <div class="bot-face">
+    <span class="bot-led"></span>
+    <span class="bot-eyes">
+      <span class="bot-eye"><span class="bot-lid"></span></span>
+      <span class="bot-eye"><span class="bot-lid"></span></span>
+    </span>
+    <span class="bot-mouth"></span>
+  </div>
+</div>
+{%- endmacro %}

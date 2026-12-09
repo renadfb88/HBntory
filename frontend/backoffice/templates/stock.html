@@ -1,0 +1,41 @@
+{# =====================================================================
+   FILE: stock.html - the store manager's branch stock. Route: GET /stock (page route: to be added by the backend team, see docs/FRONTEND.md). ROLE: store_manager.
+   DATA (backoffice.js, section "Stock list"):
+     GET /api/stock    -> data[] {id, product_id, branch_id, quantity, status, alert, updated_at}
+                          status = in_stock | low_stock | out_of_stock (low = 5 or fewer, LOW_STOCK_THRESHOLD in routes.py)
+     GET /api/products -> product names from the external Product API ({results: [...]}).
+                          If it is down (503), the table still shows product IDs and quantities.
+   Filter chips and search work in the browser (?q= from the top-bar search prefills the box).
+   JS hooks: [data-page="stock"], #stock-body, [data-filter] chips with [data-count], #stock-q, #api-note.
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% block title %}Stock{% endblock %}
+{% block crumb %}Stock{% endblock %}
+{% block page_title %}Stock at {{ g.user.branch.name }}{% endblock %}
+{% block page_sub %}Quantities are this branch's. Product names come live from the Product API.{% endblock %}
+{% block actions %}<a class="btn btn-primary" href="/stock/update">{{ icon("swap", 16) }} Add / remove stock</a>{% endblock %}
+{% block content %}
+<div data-page="stock">
+  <div class="alert alert-warning" id="api-note" role="status" hidden style="margin-bottom: var(--space-6)">{{ icon("alert", 18) }}<span><strong>Product API unavailable.</strong> Showing product IDs only; names come back when the API does.</span></div>
+
+  <div class="toolbar">
+    <nav class="chips" aria-label="Show">
+      {% for k, label in [("all", "All"), ("in_stock", "In stock"), ("low_stock", "Low"), ("out_of_stock", "Out of stock")] %}
+      <button class="chip" type="button" data-filter="{{ k }}"{% if k == "all" %} aria-current="page"{% endif %}>{{ label }} <span class="muted" data-count>–</span></button>
+      {% endfor %}
+    </nav>
+    <span class="spacer"></span>
+    <label class="sr-only" for="stock-q">Search</label>
+    <input class="input" id="stock-q" type="search" value="{{ request.args.get('q', '') }}" placeholder="Search name or product ID">
+  </div>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Product</th><th class="num">On hand</th><th>Status</th><th>Updated</th><th class="actions"><span class="sr-only">Actions</span></th></tr></thead>
+      <tbody id="stock-body">
+        <tr><td colspan="5"><div class="empty">Loading stock…</div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

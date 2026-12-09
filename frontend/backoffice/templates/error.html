@@ -1,0 +1,19 @@
+{# =====================================================================
+   FILE: error.html - error page for browser requests (403, 404, 400 ...).
+   Suggested for browser errors (403, 404...): render_template("error.html", code=, title=, message=).
+   Variables: code (int), title (e.g. "Forbidden"), message (Werkzeug's description).
+   ===================================================================== -#}
+{% extends "base.html" %}
+{% block title %}{{ code }} {{ title }}{% endblock %}
+{% block body %}
+<main class="error-page" id="main">
+  <div>
+    <p class="error-code label">Error {{ code }}</p>
+    <h1>{% if code == 403 %}This page isn't for your account.{% elif code == 404 %}We couldn't find that page.{% else %}{{ title }}{% endif %}</h1>
+    <p class="muted" style="margin: var(--space-4) auto var(--space-8); max-width: 46ch">
+      {% if code == 403 %}Store managers work with their branch's stock; the administrator manages users.{% else %}{{ message }}{% endif %}
+    </p>
+    <a class="btn btn-primary" href="/">Go to my start page</a>
+  </div>
+</main>
+{% endblock %}
