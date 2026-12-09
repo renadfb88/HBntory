@@ -9,8 +9,10 @@ The Backoffice uses server-side rendering, HTML forms,
 and session-based authentication.
 
 HTTP API communication uses REST and JSON.
-The AI agent communicates with the Product MCP Server
-using the MCP protocol.
+The AI agent uses Ollama and communicates with the MCP Server
+using the MCP protocol over STDIO.
+The MCP Server accesses the external Product API and
+the Internal Stock API.
 
 ## 2. Service Configuration
 
@@ -21,7 +23,7 @@ using the MCP protocol.
 | External Product API | 5001 |
 | AI Query Service | 8000 |
 
-The database uses PostgreSQL and SQLAlchemy.
+The database uses SQLite and SQLAlchemy.
 
 ## 3. Backoffice Endpoints
 
@@ -102,10 +104,10 @@ Sets is_deleted to true without removing the database record.
 #### Rules
 
 - Only one administrator named admin is allowed.
-- New accounts are assigned the user role automatically.
+- New accounts are assigned the store_manager role automatically.
 - Common users must belong to exactly one existing branch.
 - Usernames must be unique and non-empty.
-- Passwords must be securely hashed before storage.
+- Passwords must be hashed using Argon2id before storage.
 - Password hashes must never be displayed.
 - Deleted users cannot authenticate or access protected routes.
 - The admin account cannot be deleted or renamed.
@@ -148,7 +150,7 @@ Form fields:
 
 | Field | Type | Required |
 |---|---|---|
-| product_id | Integer | Yes |
+| product_id | String (SKU) | Yes |
 | quantity | Integer | Yes |
 
 #### POST /stock/remove
@@ -157,7 +159,7 @@ Form fields:
 
 | Field | Type | Required |
 |---|---|---|
-| product_id | Integer | Yes |
+| product_id | String (SKU) | Yes |
 | quantity | Integer | Yes |
 
 #### Rules
@@ -206,7 +208,7 @@ Optional query parameters:
 
 | Parameter | Type | Description |
 |---|---|---|
-| product_id | Integer | Filter stock by product |
+| product_id | String (SKU) | Filter stock by product |
 | branch_id | Integer | Filter stock by branch |
 
 Response (200):
@@ -216,13 +218,13 @@ Response (200):
   {
     "branch_id": 1,
     "branch_name": "Branch A",
-    "product_id": 5,
+    "product_id": "HB-LAP-1001",
     "quantity": 10
   },
   {
     "branch_id": 2,
     "branch_name": "Branch B",
-    "product_id": 5,
+    "product_id": "HB-LAP-1001",
     "quantity": 4
   }
 ]
@@ -239,20 +241,28 @@ Response (200):
 - User information is not exposed.
 - Stock modification is not allowed.
 
-## 5. Product MCP Server
+## 5. MCP Server
 
-The Product MCP Server connects the AI agent
-to the external Product API.
+The MCP Server connects the AI agent to the external
+Product API and the Internal Stock API.
 
 | Tool | Input | Output |
 |---|---|---|
 | list_products | None | Product list |
-| get_product | product_id | Product details |
+| get_product | product_id (String/SKU) | Product details |
+| search_products | query (String) | Matching products |
+| get_product_stock | product_id (String/SKU) | Stock across branches |
+| get_branch_stock | branch_id (Optional Integer), branch_name (Optional String) | Available branch stock |
 
 #### Rules
 
 - Product information comes from the external Product API.
 - Product information is not stored locally.
+- Stock information is retrieved from GET /internal/stock.
+- Internal Stock API requests require a Bearer service token.
+- All MCP tools provide read-only access.
+- The MCP Server cannot modify stock or access user data.
+- Stock API connection failures must return clear error information.
 - Unknown products and connection failures must return
   clear error information.
 
@@ -297,7 +307,8 @@ Response (200):
 - Each question is processed independently.
 - Conversation history is not stored.
 - Product information is retrieved through MCP tools.
-- Stock information is retrieved through the Internal Stock API.
+- Stock information is retrieved through MCP tools.
+- The AI agent does not access the database or Backoffice directly.
 - Answers must be based on actual data.
 - Unknown products and unsupported questions receive
   clear responses.
