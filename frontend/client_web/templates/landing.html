@@ -1,0 +1,77 @@
+{# =====================================================================
+   FILE: templates/landing.html - home page. Route: GET / (app.py landing()).
+   Extends base.html. Pairs with static/css/landing.css and static/js/landing.js.
+   Backend data: none passed by the route. Only base.html globals (nav_items, backoffice_url).
+   All text here is static copy, safe to edit. The box-line animation is decorative only.
+   ===================================================================== -#}
+{% extends "base.html" %}
+
+{% block title %}HBntory: every shelf, every branch, one question away{% endblock %}
+{% block body_class %}page-landing{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/landing.css') }}">
+{% endblock %}
+
+{% block main %}
+{# ===== SECTION: Hero - moving box-line background + headline + call to action ===== -#}
+<section class="hero">
+  {# ===== SECTION: Hero background - SVG #floor is drawn by landing.js; purely decorative (aria-hidden). =====
+     Keep ids "floor" and "locate-tag" and the data-field attributes: landing.js fills them.
+     Colours of the box line, hatching and tag live in landing.css. -#}
+  <!-- Moving line of boxes: built by landing.js, purely decorative -->
+  <div class="hero-bg" aria-hidden="true">
+    <div class="floor-stage">
+      <svg class="floor" id="floor" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    {# BACKEND: placeholder - "HB-LAP-1001", "48", "Malqa District" (and the random values landing.js writes)
+       are decorative fake data, not real stock. Only replace if a real stock feed endpoint is added
+       (Backoffice DB / Product API); none exists today.
+       STATE: landing.js adds/removes .is-on on #locate-tag (landing.css shows/hides it). -#}
+    <div class="locate-tag" id="locate-tag">
+      <span class="locate-tag-label">Located</span>
+      <span class="locate-tag-id mono" data-field="id">HB-LAP-1001</span>
+      <span class="locate-tag-meta mono"><span data-field="qty">48</span> units · <span data-field="branch">Malqa District</span></span>
+    </div>
+  </div>
+
+  {# ===== SECTION: Hero copy - eyebrow, headline, lead text. Static copy: safe to edit and restyle. ===== -#}
+  <div class="container hero-content">
+    <p class="label hero-eyebrow"><span class="live-dot"></span>AI inventory inquiry · No sign-in</p>
+
+    <h1 class="display hero-title">
+      Every shelf.<br>
+      Every branch.<br>
+      <span class="hero-accent">One question away.</span>
+    </h1>
+
+    <p class="lead hero-lead">
+      Find a product, see which branch has it in stock, and plan your visit before you leave home.
+      Answers come straight from our live catalog and branch stock.
+    </p>
+
+    {# ===== SECTION: Hero actions - main button to the assistant (/ask) =====
+       Keep id="hero-cta": landing.js uses its href for the "/" keyboard shortcut. -#}
+    <div class="hero-actions">
+      <a class="btn btn-primary btn-lg hero-cta" href="{{ url_for('ask') }}" id="hero-cta">
+        Ask the assistant
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <span class="hero-hint muted">or press <kbd>/</kbd></span>
+    </div>
+
+    {# DESIGN: static copy. "Live product catalog" / "Stock per branch" are true once the AI Service
+       reads the Product API and Backoffice stock through the AI Query Service. -#}
+    <ul class="hero-facts" aria-label="What the assistant uses">
+      <li class="label">Live product catalog</li>
+      <li class="label">Stock per branch</li>
+      <li class="label">No account needed</li>
+    </ul>
+  </div>
+</section>
+{% endblock %}
+
+{# ===== SECTION: Scripts - landing.js draws and animates the box line ===== -#}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/landing.js') }}" defer></script>
+{% endblock %}

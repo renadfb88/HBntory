@@ -1,0 +1,32 @@
+{# =====================================================================
+   FILE: stock_product.html - one product at the manager's branch.
+   Route: GET /stock/<product_id> (page route: to be added by the backend team, see docs/FRONTEND.md). ROLE: store_manager.
+   Variables: product_id (from the URL).
+   DATA (backoffice.js, section "Product page"):
+     GET /api/products/<id> -> product details from the external Product API (any fields; shown as a list)
+     GET /api/stock/<id>    -> {quantity, status, alert, updated_at}; 404 = never stocked here (shows 0)
+   JS hooks: [data-page="product"] with data-product-id, #p-name, #p-qty, #p-status, #p-alert, #p-details.
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% block title %}{{ product_id }}{% endblock %}
+{% block crumb %}Stock / {{ product_id }}{% endblock %}
+{% block page_title %}<span id="p-name">{{ product_id }}</span>{% endblock %}
+{% block page_sub %}<span class="sku">{{ product_id }}</span>{% endblock %}
+{% block actions %}
+<a class="btn btn-primary" href="/stock/update?product={{ product_id|urlencode }}&amp;kind=add">{{ icon("in", 16) }} Add</a>
+<a class="btn" href="/stock/update?product={{ product_id|urlencode }}&amp;kind=remove">{{ icon("out", 16) }} Remove</a>
+{% endblock %}
+{% block content %}
+<div class="grid-dash" data-page="product" data-product-id="{{ product_id }}">
+  <section class="panel span-5">
+    <p class="panel-kicker label">On hand at {{ g.user.branch.name }}</p>
+    <p class="big-qty" id="p-qty">–</p>
+    <p id="p-status"></p>
+    <div class="alert" id="p-alert" hidden style="margin-top: var(--space-4)"></div>
+  </section>
+  <section class="panel span-7">
+    <p class="panel-kicker label">From the Product API</p>
+    <dl class="detail-list" id="p-details"><div><dd class="muted">Loading…</dd></div></dl>
+  </section>
+</div>
+{% endblock %}

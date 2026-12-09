@@ -1,0 +1,168 @@
+/* ==========================================================================
+   About us
+   ========================================================================== */
+/* FILE GUIDE (about.css)
+   What: "About us" page (/about): heading, stats row, 3 steps, "Meet Hbot" capsule, values capsules,
+   system diagram (3 parts) and a cyan CTA capsule.
+   Who loads it: client_web/templates/about.html only (body class .page-about), together with bot.css.
+   LOAD ORDER: after tokens/base/components, site.css and bot.css.
+   Light/dark: mostly tokens. The capsule sections (.meet, .values, .about-cta) use FIXED colours
+   (white text on slate, black text on cyan) and look the same in both modes; see components.css .capsule-*.
+   No JS state classes here except the Hbot moods (bot.js, via bot.css).
+   
+   ===== SECTION: Heading accent =====
+   DESIGN: cyan gradient text, same recipe as landing .hero-accent (light and dark stops). */
+.about-accent {
+  color: light-dark(#0056F1, var(--text));   /* DESIGN: button blue in light mode; white like the rest of the headline in dark mode */
+}
+.about-head h1 { max-width: 16ch; }
+
+.about-section { margin-top: var(--space-20); }
+.section-title { margin: var(--space-3) 0 var(--space-8); max-width: 22ch; font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.6rem); }
+
+/* ===== SECTION: Stats =====
+   Four big numbers with a top rule; the first rule is cyan. */
+/* ---------- Numbers ---------- */
+.about-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+  margin-top: var(--space-14);
+}
+.stat {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5) 0 0;
+  border-top: 2px solid var(--border);
+}
+.stat:first-child { border-top-color: var(--accent); }
+.stat-num {
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 1.6rem + 2vw, 3.2rem);
+  font-weight: var(--weight-display);
+  line-height: 1;
+  letter-spacing: var(--tracking-display);
+}
+.stat-label { color: var(--text-muted); font-size: var(--text-sm); }
+
+/* ===== SECTION: Steps =====
+   Three "how it works" steps joined by short --gradient-brand connectors. */
+/* ---------- Steps ---------- */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+.step { position: relative; display: grid; align-content: start; gap: var(--space-3); }
+.step h3 { margin: var(--space-6) 0 0; }
+.step-num {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  font-weight: var(--weight-medium);
+}
+.step:not(:last-child)::after {      /* little connector between steps */
+  content: "";
+  position: absolute;
+  top: 46px;
+  right: calc(-1 * var(--space-5));
+  width: var(--space-5);
+  height: 2px;
+  background: var(--gradient-brand);
+}
+
+/* ===== SECTION: Meet Hbot =====
+   Slate capsule with a clickable bot. DESIGN: label/title/text colours are fixed for the dark capsule
+   (#9EC0FF, white, 78% white). If you change the capsule colour, change these too. */
+/* ---------- Meet Hbot ---------- */
+.meet {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--space-14);
+  padding: var(--space-14);
+}
+.meet .bot-button { padding: 0; border: 0; background: none; border-radius: var(--radius-xl); cursor: pointer; }
+.meet-label { color: #9EC0FF; margin: 0; }
+.meet-title { margin: var(--space-3) 0 var(--space-4); color: #FFFFFF; font-size: clamp(1.8rem, 1.3rem + 1.8vw, 2.6rem); }
+.meet-text { max-width: 52ch; margin-bottom: var(--space-6); color: rgba(255, 255, 255, .78); font-size: var(--text-lg); }
+
+/* ===== SECTION: Values =====
+   Three coloured capsules (black, blue, white). The small square mark is magenta (--brand-signal),
+   white on the blue capsule. */
+/* ---------- Values ---------- */
+.values { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-5); }
+.value { padding: var(--space-8); }
+.value h3 { margin: var(--space-8) 0 var(--space-3); color: inherit; }
+.value p { opacity: .8; }
+.value-mark { display: block; width: 12px; height: 12px; border-radius: 3px; background: var(--brand-signal); }
+.capsule-cyan .value-mark { background: #FFFFFF; }
+
+/* ===== SECTION: System diagram =====
+   Three parts in one bordered box, split by dashed lines (vertical on desktop, horizontal on mobile). */
+/* ---------- System ---------- */
+.system {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+.system-part { padding: var(--space-6); background: var(--surface); }
+.system-part + .system-part { border-left: 1px dashed var(--border-strong); }
+.system-tag {
+  display: inline-block;
+  margin-bottom: var(--space-3);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  font-size: var(--text-xs);
+}
+.system-part p { color: var(--text-muted); }
+
+/* ===== SECTION: CTA =====
+   Blue capsule at the bottom. DESIGN: text and the ghost button use fixed white because the
+   background is always blue (#0056F1). .about-cta-ghost overrides the --btn-* variables from components.css. */
+/* ---------- CTA ---------- */
+.about-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-6);
+  padding: var(--space-10) var(--space-14);
+}
+.about-cta h2 { margin: 0; color: #FFFFFF; font-size: clamp(1.6rem, 1.2rem + 1.6vw, 2.4rem); }
+.about-cta-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.about-cta-ghost { --btn-bg: transparent; --btn-fg: #FFFFFF; --btn-border: rgba(255, 255, 255, .55); }
+.about-cta-ghost:hover { --btn-bg: rgba(255, 255, 255, .12); }
+
+/* ---------- Responsive ---------- */
+/* @media (max-width: 900px): stats go 2x2; steps, values and system stack to one column; step connectors hidden;
+   system dividers turn horizontal; Meet Hbot stacks; less capsule padding. */
+@media (max-width: 900px) {
+  .about-stats { grid-template-columns: repeat(2, 1fr); row-gap: var(--space-8); }
+  .steps, .values, .system { grid-template-columns: 1fr; }
+  .step:not(:last-child)::after { display: none; }
+  .system-part + .system-part { border-left: 0; border-top: 1px dashed var(--border-strong); }
+  .meet { grid-template-columns: 1fr; justify-items: start; gap: var(--space-8); padding: var(--space-10) var(--space-8); }
+  .about-cta { padding: var(--space-10) var(--space-8); }
+}
+/* @media (max-width: 640px): phones -> less section spacing, smaller bot, CTA buttons full width. */
+@media (max-width: 640px) {
+  .about-section { margin-top: var(--space-14); }
+  .meet .bot { --bot: 110px; }
+  .about-cta-actions, .about-cta-actions .btn { width: 100%; }
+}

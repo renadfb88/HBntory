@@ -1,0 +1,75 @@
+{# =====================================================================
+   FILE: user_form.html - create or edit a store manager. ROLE: admin.
+   Routes: GET /users/new (pass user_id=None) and GET /users/<id> (pass user_id) - to be added by the backend team.
+   DATA / ACTIONS (backoffice.js, section "User form"):
+     GET  /api/branches                 -> branch choices (data[] {id, name, location})
+     GET  /api/users/<id>               -> prefill when editing
+     POST /api/users                    {username, password, branchID:int}  create (201)
+     POST /api/users/<id>/edit/         {username, branchID:int}            update
+     POST /api/users/<id>/password      {password}                          reset password
+     POST /api/users/<id>/delete/                                           soft delete
+   Errors come back as {success:false, message}; 409 = username taken, 404 = branch/user not found.
+   JS hooks: [data-page="user-form"] with data-user-id, #user-form, #password-form, #delete-user.
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% set editing = user_id is not none %}
+{% block title %}{{ "Edit user" if editing else "Create user" }}{% endblock %}
+{% block crumb %}Users / {{ "Edit" if editing else "New" }}{% endblock %}
+{% block page_title %}{{ "Edit user" if editing else "Create user" }}{% endblock %}
+{% block page_sub %}{{ "Change the username or move them to another branch." if editing else "New accounts are store managers. They can only see and update their own branch's stock." }}{% endblock %}
+{% block content %}
+<div data-page="user-form" data-user-id="{{ user_id if editing else '' }}">
+  <form class="panel form-card" id="user-form" novalidate>
+    <div class="form-grid">
+      <div class="field">
+        <label class="field-label" for="f-username">Username</label>
+        <input class="input" id="f-username" name="username" maxlength="80" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+        <p class="field-error" data-error="username" hidden></p>
+      </div>
+      <div class="field">
+        <label class="field-label" for="f-branch">Branch</label>
+        <select class="select" id="f-branch" name="branchID" required>
+          <option value="">Loading branches…</option>
+        </select>
+        <p class="field-error" data-error="branchID" hidden></p>
+      </div>
+      {% if not editing %}
+      <div class="field full">
+        <label class="field-label" for="f-password">Password</label>
+        <input class="input" id="f-password" name="password" type="password" autocomplete="new-password" required>
+        <p class="field-hint">Share it with the person directly. They can't change it themselves yet.</p>
+        <p class="field-error" data-error="password" hidden></p>
+      </div>
+      {% endif %}
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit">{{ "Save changes" if editing else "Create user" }}</button>
+      <a class="btn btn-ghost" href="/users">Cancel</a>
+    </div>
+  </form>
+
+  {% if editing %}
+  {# ===== SECTION: reset password ===== #}
+  <form class="panel form-card" id="password-form" novalidate style="margin-top: var(--space-5)">
+    <h2 class="panel-title" style="margin-bottom: var(--space-4)">Reset password</h2>
+    <div class="field">
+      <label class="field-label" for="f-new-password">New password</label>
+      <input class="input" id="f-new-password" name="password" type="password" autocomplete="new-password" required>
+      <p class="field-error" data-error="password" hidden></p>
+    </div>
+    <div class="form-actions" style="margin-top: var(--space-5)">
+      <button class="btn" type="submit">Set new password</button>
+    </div>
+  </form>
+
+  {# ===== SECTION: danger zone - soft delete ===== #}
+  <div class="panel form-card danger-zone">
+    <div>
+      <strong>Delete this account</strong>
+      <p class="muted">They won't be able to sign in. Their branch's stock is not changed.</p>
+    </div>
+    <button class="btn btn-danger" type="button" id="delete-user">Delete user</button>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

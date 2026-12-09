@@ -1,0 +1,36 @@
+{# =====================================================================
+   FILE: activity.html - audit log: who did what, and when. ROLE: admin.
+   BACKEND (route needed): GET /activity -> render_template("activity.html"), @role_required("admin").
+   DATA: GET /api/activity (NOT IN THE BACKEND YET). Expected reply, newest first:
+     {success, message, data: [ {id, username (null if unknown), role, action, detail, created_at} ]}
+     action examples: login, login.failed, logout, stock.add, stock.remove, user.create, user.update,
+     user.password, user.delete. Full spec in docs/FRONTEND.md.
+   Filters (?action= prefix and person) work in the browser. (backoffice.js, section "Activity log")
+   JS hooks: [data-page="activity"], [data-action] chips, #act-user, #activity-body, #activity-note.
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% block title %}Activity log{% endblock %}
+{% block crumb %}Activity log{% endblock %}
+{% block page_title %}Activity log{% endblock %}
+{% block page_sub %}Who did what, and when. Entries can't be edited or deleted.{% endblock %}
+{% block content %}
+<div data-page="activity">
+  <div class="alert alert-info" id="activity-note" role="status" hidden style="margin-bottom: var(--space-6)">{{ icon("clock", 18) }}<span><strong>The activity log isn't recorded yet.</strong> Sign-ins and changes will show here once the backend saves them.</span></div>
+  <div class="toolbar">
+    <nav class="chips" aria-label="Filter by type">
+      {% for k, label in [("", "Everything"), ("login", "Sign-ins"), ("stock", "Stock changes"), ("user", "Users")] %}
+      <button class="chip" type="button" data-action="{{ k }}"{% if k == "" %} aria-current="page"{% endif %}>{{ label }}</button>
+      {% endfor %}
+    </nav>
+    <span class="spacer"></span>
+    <label class="sr-only" for="act-user">Person</label>
+    <select class="select select-sm" id="act-user"><option value="">Everyone</option></select>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>When</th><th>Person</th><th>Action</th><th>Details</th></tr></thead>
+      <tbody id="activity-body"><tr><td colspan="4"><div class="empty">Loading…</div></td></tr></tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,105 @@
+{# =====================================================================
+   FILE: templates/base.html - shared layout (head, header, footer) for every Client Web page.
+   Used by: landing.html (GET /), ask.html (GET /ask), branches.html (GET /branches),
+   about.html (GET /about). Pages fill these blocks: title, description, body_class,
+   head (extra CSS), main, footer (ask.html empties it), scripts (extra JS).
+   Pairs with: design-system files served at /ds/... (theme.js, tokens.css, base.css,
+   components.css), static/css/site.css, static/js/site.js (mobile menu).
+   Backend data used here (all from app.py, context processor inject_globals):
+     - nav_items: list of (endpoint, label) pairs -> main nav + footer links
+     - backoffice_url: string, BACKOFFICE_URL env var -> "Staff sign in" links
+     - request.endpoint: Flask built-in, marks the current nav link
+   Comments here end with a dash before the closing tag on purpose: that keeps the rendered HTML unchanged.
+   ===================================================================== -#}
+<!DOCTYPE html>
+<html lang="en">
+{# ===== SECTION: Head - meta tags, theme script, fonts, stylesheets =====
+   Keep theme.js first and not deferred (prevents a light/dark flash). Order of CSS:
+   tokens -> base -> components -> site.css -> page CSS from block head. -#}
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HBntory{% endblock %}</title>
+  <meta name="description" content="{% block description %}Ask HBntory about products and stock across every branch. No sign-in needed.{% endblock %}">
+  <!-- theme.js must stay first and must not be deferred: it prevents a light/dark flash -->
+  <script src="{{ url_for('ds', filename='theme.js') }}"></script>
+  <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='img/apple-touch-icon.png') }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allerta&family=IBM+Plex+Mono:wght@400;500&family=Inter+Tight:wght@800&family=Inter:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="{{ url_for('ds', filename='tokens.css') }}">
+  <link rel="stylesheet" href="{{ url_for('ds', filename='base.css') }}">
+  <link rel="stylesheet" href="{{ url_for('ds', filename='components.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  {# ===== SECTION: Skip link - accessibility, jumps to #main. Keep it the first focusable element. ===== -#}
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  {# ===== SECTION: Site header - logo, main nav, theme toggle, mobile menu button =====
+     Safe to restyle in static/css/site.css. Keep id="nav-links" and class "nav-menu-btn" (site.js uses them). -#}
+  <header class="site-header">
+    <div class="container site-header-inner">
+      {# DESIGN: brand = logo mark (static/img/logo.png, stands for "hb") + "ntory", read as one word. Size in site.css (.brand-mark). -#}
+      <a class="site-brand" href="{{ url_for('landing') }}" aria-label="HBntory home">
+        <img class="brand-mark" src="{{ url_for('static', filename='img/logo.png') }}" alt="" width="34" height="36">
+        <span class="wordmark site-logo">ntory</span>
+      </a>
+      <nav class="site-nav" aria-label="Main">
+        <ul class="nav-links" id="nav-links">
+          {# BACKEND: nav_items - list of (endpoint, label) tuples from app.py inject_globals(),
+             currently [("ask","Assistant"), ("branches","Our branches"), ("about","About us")].
+             To add/rename menu items, change app.py, not this loop. aria-current="page" marks the active page. -#}
+          {% for endpoint, label in nav_items %}
+          <li><a class="nav-link" href="{{ url_for(endpoint) }}"{% if request.endpoint == endpoint %} aria-current="page"{% endif %}>{{ label }}</a></li>
+          {% endfor %}
+          {# BACKEND: backoffice_url - Backoffice app URL from app.py inject_globals() (env BACKOFFICE_URL,
+             default http://localhost:5000). Staff sign-in lives in the Backoffice, not here. -#}
+          <li class="nav-staff"><a class="nav-link" href="{{ backoffice_url }}">Staff sign in</a></li>
+        </ul>
+        {# Theme toggle: data-theme-toggle is wired by design-system theme.js. Keep the attribute.
+           .i-moon / .i-sun icons are shown or hidden by CSS per theme. -#}
+        <button class="btn btn-icon btn-sm theme-toggle" type="button" data-theme-toggle>
+          <svg class="i-moon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+          <svg class="i-sun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        {# STATE: site.js toggles aria-expanded on this button and .is-open on #nav-links (styled in site.css).
+           .m-top / .m-bot paths are animated by site.css when the menu opens. -#}
+        <button class="btn btn-icon btn-sm nav-menu-btn" type="button" aria-controls="nav-links" aria-expanded="false" aria-label="Menu">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path class="m-top" d="M4 8h16"/><path class="m-bot" d="M4 16h16"/></svg>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  {# ===== SECTION: Page content - each page fills block main. id="main" is the skip-link target. ===== -#}
+  <main id="main">
+    {% block main %}{% endblock %}
+  </main>
+
+  {# ===== SECTION: Footer - logo, links, copyright. ask.html replaces this block with nothing. =====
+     BACKEND: same nav_items and backoffice_url as the header (app.py inject_globals).
+     DESIGN: copyright text is hard-coded here. -#}
+  {% block footer %}
+  <footer class="site-footer">
+    <div class="container site-footer-inner">
+      <a class="site-brand" href="{{ url_for('landing') }}" aria-label="HBntory home">
+        <img class="brand-mark brand-mark-sm" src="{{ url_for('static', filename='img/logo.png') }}" alt="" width="26" height="27">
+        <span class="wordmark">ntory</span>
+      </a>
+      <ul class="footer-links">
+        {% for endpoint, label in nav_items %}<li><a href="{{ url_for(endpoint) }}">{{ label }}</a></li>{% endfor %}
+        <li><a href="{{ backoffice_url }}">Staff sign in</a></li>
+      </ul>
+      <p class="footer-note label">&copy; 2026 HBntory</p>
+    </div>
+  </footer>
+  {% endblock %}
+
+  {# ===== SECTION: Scripts - site.js runs on every page; pages add their own JS in block scripts. ===== -#}
+  <script src="{{ url_for('static', filename='js/site.js') }}" defer></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

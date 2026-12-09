@@ -1,0 +1,55 @@
+{# =====================================================================
+   FILE: stock_form.html - add or remove stock at the manager's branch.
+   Route: GET /stock/update (page route: to be added by the backend team, see docs/FRONTEND.md), optional ?product=<sku>&kind=add|remove. ROLE: store_manager.
+   ACTIONS (backoffice.js, section "Stock form"):
+     GET  /api/products        -> product choices (external Product API)
+     GET  /api/stock           -> current quantities, for the "On hand" hint and the preview
+     POST /api/stock/add       {product_id, quantity:int > 0}
+     POST /api/stock/remove    {product_id, quantity:int > 0}
+       409 = not enough stock (data.available_quantity), 404 = unknown product / no stock record,
+       503 = Product API down (adding needs it to check the product).
+   The branch always comes from the signed-in user; the form never sends one.
+   JS hooks: #stock-form, [name=kind], [name=product_id], [name=quantity], [data-onhand], [data-preview].
+   ===================================================================== -#}
+{% extends "layout.html" %}
+{% block title %}Add / remove stock{% endblock %}
+{% block crumb %}Add / remove stock{% endblock %}
+{% block page_title %}Add or remove stock{% endblock %}
+{% block page_sub %}Changes apply to {{ g.user.branch.name }} only.{% endblock %}
+{% block content %}
+<form class="panel form-card" id="stock-form" data-page="stock-form" novalidate>
+  <fieldset class="kinds" style="grid-template-columns: 1fr 1fr">
+    <legend>What happened?</legend>
+    <div class="kind">
+      <input type="radio" name="kind" id="k-add" value="add" checked>
+      <label for="k-add">{{ icon("in", 18) }}Add stock<small>Delivery received</small></label>
+    </div>
+    <div class="kind">
+      <input type="radio" name="kind" id="k-remove" value="remove">
+      <label for="k-remove">{{ icon("out", 18) }}Remove stock<small>Sold, damaged or returned</small></label>
+    </div>
+  </fieldset>
+
+  <div class="form-grid" style="margin-top: var(--space-6)">
+    <div class="field full">
+      <label class="field-label" for="f-product">Product <span class="muted">(from the Product API)</span></label>
+      <select class="select" id="f-product" name="product_id" required>
+        <option value="">Loading products…</option>
+      </select>
+      <p class="field-error" data-error="product_id" hidden></p>
+      <p class="onhand" data-onhand hidden>On hand at {{ g.user.branch.name }}: <strong>0</strong></p>
+    </div>
+    <div class="field">
+      <label class="field-label" for="f-qty" data-qty-label>Quantity to add</label>
+      <input class="input" id="f-qty" name="quantity" type="number" min="1" step="1" inputmode="numeric" required>
+      <p class="field-error" data-error="quantity" hidden></p>
+    </div>
+  </div>
+  <p class="onhand" data-preview hidden></p>
+
+  <div class="form-actions">
+    <button class="btn btn-primary" type="submit">Save</button>
+    <a class="btn btn-ghost" href="/stock">Cancel</a>
+  </div>
+</form>
+{% endblock %}

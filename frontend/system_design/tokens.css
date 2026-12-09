@@ -1,0 +1,252 @@
+/* ==========================================================================
+   HBntory — Design tokens
+   One source of truth for BOTH front ends (Client Web :3000 + Backoffice :5000).
+
+   Light/dark strategy:
+   - Every themed colour is written ONCE with light-dark(<light>, <dark>).
+   - The browser picks the side from `color-scheme`:
+       default            -> follows the OS setting (light dark)
+       data-theme="light" -> forced light
+       data-theme="dark"  -> forced dark
+   - Components never use raw hex values, only the semantic tokens below.
+   ========================================================================== */
+
+/* FILE GUIDE (tokens.css)
+   What: every design token (CSS custom property) for the whole product. No real elements are styled here.
+   Who loads it: both Flask apps (client_web :3000 and backoffice :5000) serve it at /ds/tokens.css,
+   and design-system/styleguide.html loads it directly.
+   LOAD ORDER: theme.js (in <head>, no defer) -> tokens.css -> base.css -> components.css -> app CSS
+   (client_web: static/css/site.css + one page file; backoffice: static/css/backoffice.css).
+   Every later file only reads these variables, so this is the first file to edit when restyling.
+   DESIGN: change the token, not the component. Edit a value here and every button, card, chip,
+   badge, link and stock bar in both apps follows.
+   Light/dark: a themed token is written light-dark(LIGHT, DARK). Always edit both sides.
+   Tokens without light-dark() are the same in both modes. */
+:root {
+  color-scheme: light dark;
+}
+/* STATE: data-theme on <html> is set by theme.js (saved in localStorage key "hbntory-theme",
+   or by calling window.hbTheme.set("light"|"dark")). No attribute = follow the OS setting.
+   color-scheme is what makes light-dark() pick a side. Keep these three rules as they are. */
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"]  { color-scheme: dark; }
+
+:root {
+  /* ===== SECTION: Brand palette + raw scales =====
+     Raw colours, same in both modes. Most components do NOT use these directly; the semantic
+     tokens below copy their hex values. Direct users: --brand-signal (bot offline LED in bot.css,
+     value marks in about.css, backoffice.css), --slate-400 (closed branch pins in branches.css).
+     Note: the chart blue (--series-in) lives in backoffice/static/css/backoffice.css, not here. */
+  /* ---------- Brand palette (fixed, from the team palette) ---------- */
+  --brand-black:  #05080B;   /* base   */
+  --brand-slate:  #0E1A24;   /* depth  */
+  --brand-blue:   #0056F1;   /* accent (was cyan #00B4F0) */
+  --brand-white:  #FFFFFF;   /* text + light */
+  --brand-signal: #D1006F;   /* the magenta "." from the palette poster: used sparingly */
+
+  /* DESIGN: blue ramp 50-900. Reference scale. If you change the brand blue, regenerate this ramp
+     and also update the matching hex values inside the accent tokens below (they are copied, not linked). */
+  /* Blue scale (derived from #0056F1) */
+  --blue-50:  #EBF2FF;
+  --blue-100: #D6E4FE;
+  --blue-200: #9EC0FF;
+  --blue-300: #6E9EFF;
+  --blue-400: #3A7DFF;
+  --blue-500: #0056F1;
+  --blue-600: #0047C8;
+  --blue-700: #003A9E;
+  --blue-800: #002B75;
+  --blue-900: #0A1E45;
+
+  /* DESIGN: slate ramp. Reference scale for neutrals. The surface/border/text tokens below
+     reuse these hex values; changing a ramp value does not change them automatically. */
+  /* Slate scale (derived from #05080B -> #0E1A24 -> white) */
+  --slate-950: #05080B;
+  --slate-900: #0E1A24;
+  --slate-850: #132331;
+  --slate-800: #1A2D3D;
+  --slate-700: #25394A;
+  --slate-600: #3D5263;
+  --slate-500: #5E7284;
+  --slate-400: #8597A7;
+  --slate-300: #AEBDCA;
+  --slate-200: #D2DEE7;
+  --slate-100: #E7EFF5;
+  --slate-50:  #F3F8FB;
+
+  /* ===== SECTION: Semantic colour tokens (themed) =====
+     These are the names components use. Each one is light-dark(LIGHT, DARK).
+     DESIGN: surfaces. --bg = page colour (body, sticky chat bars, landing scrim). --bg-glow = soft glow
+     at the bottom of every page (via --gradient-page). --surface = cards, inputs, buttons, header menu.
+     --surface-2 = nested areas (table headers, product cards in answers, map background).
+     --surface-3 = hover/pressed fills. --surface-inverse = user chat bubbles, inverse buttons, active chips.
+     --overlay = dimmed backdrop colour for overlays (reserved; check backoffice.css before changing). */
+  /* ---------- Semantic: surfaces ---------- */
+  --bg:              light-dark(#D3D3D3, #05080B);  /* page */
+  --bg-glow:         light-dark(#E6E6E6, #0A1E45);  /* soft glow at the bottom of the page */
+  --surface:         light-dark(#FFFFFF, #0E1A24);  /* cards, panels */
+  --surface-2:       light-dark(#F3F8FB, #132331);  /* nested areas, table headers */
+  --surface-3:       light-dark(#E7EFF5, #1A2D3D);  /* hover, pressed */
+  --surface-inverse: light-dark(#05080B, #FFFFFF);
+  --overlay:         light-dark(rgba(5, 8, 11, .40), rgba(0, 0, 0, .60));
+
+  /* DESIGN: --border = default 1px lines (cards, inputs, tables, dividers).
+     --border-strong = hover borders, kbd keys, dashed separators. */
+  --border:          light-dark(#D6E3EC, #1F3446);
+  --border-strong:   light-dark(#AEBDCA, #2F475B);
+
+  /* DESIGN: text colours. --text = body copy. --text-muted = secondary copy (labels, meta, nav links).
+     --text-subtle = placeholders and tiny meta only. --text-inverse = text on --surface-inverse.
+     A11Y: keep --text-muted at 4.5:1 or better on --surface in both modes; --text-subtle is below
+     that on purpose, so never use it for real content. */
+  /* ---------- Semantic: text ---------- */
+  --text:          light-dark(#05080B, #EEF4F8);
+  --text-muted:    light-dark(#435566, #93A4B3);   /* >= 7:1 on surface, 4.9:1 on the grey page */
+  --text-subtle:   light-dark(#6B7F90, #6F8496);   /* placeholders, meta only */
+  --text-inverse:  light-dark(#FFFFFF, #05080B);
+
+  /* ---------- Semantic: accent (blue #0056F1) ----------
+     Rule: blue fills carry WHITE text; blue as text uses --accent-text (lighter tint in dark mode).
+     Blue #0056F1: white text on it is 5.8:1; as text it is 5.8:1 on white (use the lighter tint on dark). */
+  /* DESIGN: accent (blue) family. --accent = fills (primary button, stock bar ok, dots, focus).
+     --accent-hover = primary button hover. --accent-fg = text on a blue fill (keep it white).
+     --accent-text = blue used as text/links/eyebrow labels. --accent-soft = tinted backgrounds
+     (active nav link, chip hover, input focus ring, info alerts). --accent-border = blue outlines and glows.
+     A11Y: --focus is the keyboard focus ring colour for the whole product (base.css :focus-visible).
+     Keep it at least 3:1 against --bg and --surface in both modes. */
+  --accent:        #0056F1;                         /* fills: same in both themes */
+  --accent-hover:  light-dark(#0047C8, #3A7DFF);
+  --accent-fg:     #FFFFFF;                         /* text on blue: 5.8:1 */
+  --accent-text:   light-dark(#0056F1, #5C95FF);    /* blue text/links: #0056F1 (light), lighter tint for dark */
+  --accent-soft:   light-dark(#EBF2FF, rgba(0, 86, 241, .18));
+  --accent-border: light-dark(#9EC0FF, rgba(58, 125, 255, .45));
+  --focus:         light-dark(#0056F1, #3A7DFF);    /* >= 3:1 against the page */
+
+  /* DESIGN: status colours, each with a -soft background partner. Used by .badge-*, .alert-*, .btn-danger,
+     and the backoffice. --signal (brand magenta) marks "unavailable/offline" answers and the wordmark dot.
+     BACKEND: these colour data from the server: stock status ok/low/out (API JSON), Flask flash
+     categories (alert-success/-danger/-warning), branch open/closed badges. Change the token to
+     re-colour all of them at once. */
+  /* ---------- Semantic: status ---------- */
+  --success:       light-dark(#087A55, #34D9A0);
+  --success-soft:  light-dark(#E3F7EF, rgba(52, 217, 160, .12));
+  --warning:       light-dark(#9A5800, #FFB547);
+  --warning-soft:  light-dark(#FFF3DF, rgba(255, 181, 71, .12));
+  --danger:        light-dark(#C0124F, #FF4D8D);
+  --danger-soft:   light-dark(#FDE7EF, rgba(255, 77, 141, .12));
+  --signal:        light-dark(#D1006F, #FF3D9A);   /* brand dot, "unavailable" answers */
+  --signal-soft:   light-dark(#FCE6F1, rgba(255, 61, 154, .12));
+
+  /* DESIGN: stock bar colours used by .stockbar in components.css.
+     BACKEND: ask.js picks the class from the "status" field the server sends per branch
+     (ok -> --stock-ok, low -> --stock-low, out -> --stock-empty). --stock-track = empty bar background,
+     also used by the gradient loader track and the backoffice. */
+  /* Stock levels map onto status colours */
+  --stock-ok:    var(--accent);
+  --stock-low:   light-dark(#E08A00, #FFB547);
+  --stock-empty: var(--danger);
+  --stock-track: light-dark(#E2ECF3, #1A2D3D);
+
+  /* DESIGN: --gradient-brand = the palette strip (loader sweep bar, about-page step connectors,
+     styleguide strip). --gradient-page = body background in base.css: the --bg-glow ellipse over --bg.
+     Change the glow size/position here, not in base.css. */
+  /* ---------- Signature gradient (from the palette) ---------- */
+  --gradient-brand: linear-gradient(90deg,
+      #05080B 0%, #0E1A24 28%, #0056F1 66%, #9EC0FF 86%, #FFFFFF 100%);
+  --gradient-page: radial-gradient(120% 70% at 50% 110%, var(--bg-glow) 0%, transparent 60%),
+                   var(--bg);
+
+  /* ===== SECTION: Typography tokens =====
+     DESIGN: three families. --font-display = headings and big numbers (Allerta). --font-brand = the wordmark. --font-body = all reading text.
+     --font-mono = labels, product IDs, quantities, badges, table headers.
+     Fonts are loaded from Google Fonts in each app's base template (client_web/templates/base.html);
+     if you change a family, change that <link> too. */
+  /* ---------- Typography ---------- */
+  --font-display: "Allerta", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;   /* headings (one weight only) */
+  --font-brand:   "Inter Tight", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; /* the "ntory" wordmark next to the logo */
+  --font-body:    "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono:    "IBM Plex Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+
+  /* DESIGN: type scale. --text-3xl (h1) and --text-display (hero headline) are fluid with clamp().
+     Some page files set their own clamp() sizes for page titles (site.css .page-head h1, landing .hero-title). */
+  --text-2xs: .6875rem;  /* 11px: mono labels */
+  --text-xs:  .75rem;    /* 12px */
+  --text-sm:  .875rem;   /* 14px */
+  --text-base: 1rem;     /* 16px */
+  --text-lg:  1.125rem;  /* 18px */
+  --text-xl:  1.375rem;  /* 22px */
+  --text-2xl: 1.75rem;   /* 28px */
+  --text-3xl: clamp(2rem, 1.5rem + 2vw, 2.75rem);
+  --text-display: clamp(2.75rem, 1.4rem + 5.5vw, 5.25rem);
+
+  /* DESIGN: weights. If you change a family, make sure these weights are included in the font <link>. */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --weight-black: 800;
+  --weight-display: 400;   /* Allerta ships one weight; never fake-bold it */
+
+  /* DESIGN: line heights and letter spacing. --tracking-label is the wide spacing of the uppercase mono labels. */
+  --leading-tight: 1.02;
+  --leading-snug: 1.25;
+  --leading-normal: 1.55;
+
+  --tracking-display: -0.015em;   /* headline tracking for Allerta */
+  --tracking-brand: -0.045em;     /* wordmark */
+  --tracking-heading: -0.025em;
+  --tracking-label: 0.18em;       /* spaced mono labels, like "#0056F1 ACCENT" */
+
+  /* ===== SECTION: Spacing, shape, elevation, motion, layout =====
+     DESIGN: spacing scale on a 4px grid. Used for all padding/gaps/margins. Tighten or loosen the whole UI here.
+     Only the listed steps exist (no --space-7, --space-12 ...); add a step here before using it. */
+  /* ---------- Spacing (4px grid) ---------- */
+  --space-1: .25rem;  /* 4  */
+  --space-2: .5rem;   /* 8  */
+  --space-3: .75rem;  /* 12 */
+  --space-4: 1rem;    /* 16 */
+  --space-5: 1.25rem; /* 20 */
+  --space-6: 1.5rem;  /* 24 */
+  --space-8: 2rem;    /* 32 */
+  --space-10: 2.5rem; /* 40 */
+  --space-14: 3.5rem; /* 56 */
+  --space-20: 5rem;   /* 80 */
+
+  /* DESIGN: corner radii. sm = inputs focus outline, small tags. md = inputs, kbd, product images.
+     lg = tables, alerts, product cards. xl = cards, answers, chat bubbles. 2xl = .capsule blocks.
+     pill = buttons, chips, badges, ask bar. Set them all lower for a sharper look. */
+  /* ---------- Shape: capsules, like the palette cards ---------- */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-2xl: 40px;
+  --radius-pill: 999px;
+
+  /* DESIGN: shadows. --shadow-1 = flat items (answer cards). --shadow-2 = cards, ask bar, tags.
+     --shadow-3 = capsules, mobile nav menu. --glow = blue halo on primary button hover, focused ask bar,
+     hero CTA, targeted branch card. Dark-mode shadows are stronger so they still show on black. */
+  /* ---------- Elevation ---------- */
+  --shadow-1: 0 1px 2px light-dark(rgba(5, 40, 70, .06), rgba(0, 0, 0, .40));
+  --shadow-2: 0 14px 32px -14px light-dark(rgba(5, 40, 70, .22), rgba(0, 0, 0, .70));
+  --shadow-3: 0 30px 60px -24px light-dark(rgba(5, 40, 70, .30), rgba(0, 0, 0, .80));
+  --glow:     0 0 0 1px var(--accent-border),
+              0 10px 40px -10px light-dark(rgba(0, 71, 200, .35), rgba(0, 86, 241, .55));
+
+  /* DESIGN: easing curves and durations used by almost every transition. Slow everything down or
+     speed it up here. Looping animations (loaders, bot, landing scene) set their own durations in their files.
+     A11Y: base.css turns animations off for prefers-reduced-motion; keep that. */
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  --dur-fast: 120ms;
+  --dur-base: 200ms;
+  --dur-slow: 360ms;
+
+  /* DESIGN: max widths. --content-wide = .container width in client_web (site.css) and the backoffice.
+     --content-narrow and --sidebar-width are for the backoffice layout. */
+  /* ---------- Layout ---------- */
+  --content-narrow: 760px;   /* client web question column */
+  --content-wide: 1200px;    /* backoffice */
+  --sidebar-width: 248px;
+}

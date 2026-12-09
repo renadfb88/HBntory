@@ -1,0 +1,124 @@
+{# =====================================================================
+   FILE: templates/ask.html - chat page with Hbot. Route: GET /ask (app.py ask()).
+   Also GET /ask?q=... : ask.js asks that question at once (used by the branches page).
+   Extends base.html, imports the bot macro from _bot.html. No footer on this page.
+   Pairs with: static/css/bot.css, static/css/ask.css, static/js/bot.js, static/js/ask.js.
+   Backend data:
+     - branches: passed by app.py ask() (load_branches(), data/branches.json sample) but NOT used
+       in this template today. Available if you want to show branch names here.
+     - All answers come at runtime from POST /api/ask (see ask.js and docs/api-ask-contract.md),
+       not from the template. app.py forwards it to the AI Query Service (port 8000) and adapts the reply.
+   ===================================================================== -#}
+{% extends "base.html" %}
+{% from "_bot.html" import bot %}
+
+{% block title %}Ask Hbot · HBntory{% endblock %}
+{% block description %}Chat with Hbot, the HBntory assistant: find products and see stock at every branch.{% endblock %}
+{% block body_class %}page-ask{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/bot.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/ask.css') }}">
+{% endblock %}
+
+{% block main %}
+{# ===== SECTION: Chat - the whole page =====
+   STATE: ask.js adds .has-messages on #chat after the first question and .is-offline when the
+   server can't be reached (both styled in ask.css). Keep id="chat". -#}
+<section class="chat" id="chat">
+  {# ===== SECTION: Intro - big bot, greeting, status line, "New chat" button =====
+     Keep ids bot, bot-status, chat-new: ask.js uses them. Text is safe to edit.
+     The big bot is decoration only (not clickable). -#}
+  <div class="chat-intro">
+    <div class="chat-intro-inner">
+      {{ bot(id="bot", extra_class="bot-main") }}
+      {# STATE: ask.js writes the status text into #bot-status ("Online", "Checking stock...", "Offline"). -#}
+      <div class="chat-hello">
+        <p class="label chat-status"><span class="status-dot"></span><span>Hbot</span> · <span id="bot-status">Online</span></p>
+        <h1 class="chat-title">Hi, I'm Hbot.</h1>
+        <p class="lead chat-lead">Ask me about any product and I'll check the stock at every branch for you.</p>
+      </div>
+      <button class="btn btn-ghost btn-sm chat-new" type="button" id="chat-new">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        New chat
+      </button>
+    </div>
+
+    {# ===== SECTION: Starter chips - example questions =====
+       data-ask is the question actually sent; the visible text can be shorter. Any [data-ask] element is
+       clickable (ask.js listens on the document).
+       BACKEND: the branch names are the real seeded branches. "laptops" / "a laptop and a mouse" are
+       guesses at the catalog: swap them for products that exist in the Product API. -#}
+    <div class="chat-starters" aria-label="Example questions">
+      <button class="chip" type="button" data-ask="Which branch has laptops in stock?">Which branch has laptops?</button>
+      <button class="chip" type="button" data-ask="What products are available at Malqa District?">What's at Malqa?</button>
+      <button class="chip" type="button" data-ask="What products are available at Olaya District?">What's at Olaya?</button>
+      <button class="chip" type="button" data-ask="I want to buy 2 laptops and 3 mice. Which branch should I visit?">2 laptops, 3 mice: where?</button>
+    </div>
+  </div>
+
+  {# ===== SECTION: Conversation thread - ask.js appends messages cloned from the templates below =====
+     Keep id="thread" and aria-live (screen readers announce answers). -#}
+  <ol class="thread" id="thread" aria-live="polite" aria-label="Conversation"></ol>
+
+  {# ===== SECTION: Composer - question box and send button =====
+     Submitting #ask-form makes ask.js call API POST /api/ask. Keep ids ask-form, q, ask-send.
+     maxlength="300" matches MAX_QUESTION_LENGTH in app.py (server also trims to 300). -#}
+  <div class="composer">
+    <form class="askbar" id="ask-form" role="search" autocomplete="off">
+      <label for="q" class="sr-only">Ask about products and stock</label>
+      <input id="q" name="q" type="text" maxlength="300" placeholder="Ask about a product or a branch…" enterkeyhint="send">
+      <button class="btn btn-primary" type="submit" id="ask-send">
+        Ask
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+    <p class="composer-note subtle">Each question is answered on its own from our live catalog and branch stock. If Hbot can't find something, it says so instead of guessing.</p>
+  </div>
+</section>
+
+{# ===== SECTION: Templates cloned by ask.js =====
+   Restyle freely, but keep the ids and the class names ask.js looks up:
+   .bubble, .bot, .answer, .product-head, .product-sku, .product-name, .product-cat, .product-badge, .product-stock.
+   All server text goes in with textContent, never innerHTML. Keep it that way (XSS). -#}
+<!-- Templates the script clones. Text is always filled in with textContent. -->
+<template id="tpl-user">
+  <li class="msg msg-user"><p class="bubble"></p></li>
+</template>
+
+{# BACKEND: filled per answer from /api/ask: status (sets bot mood + .answer-<status> class),
+   answer (text), plan, products[], sources[], suggestions[]. See docs/api-ask-contract.md. -#}
+<template id="tpl-bot">
+  <li class="msg msg-bot">
+    {{ bot(size="34px", extra_class="bot-mini") }}
+    <div class="answer"></div>
+  </li>
+</template>
+
+{# BACKEND: one card per products[] item from /api/ask (max 3):
+   sku, name, category, stock[] {branch_id, branch, qty, status ok|low|out};
+   optional description, price, currency, image (http/https only). Real source: AI Service using
+   Product API (catalog) + Backoffice stock, through the AI Query Service (MCP tools). -#}
+<template id="tpl-product">
+  <article class="product">
+    <header class="product-head">
+      <div>
+        <span class="product-sku mono"></span>
+        <h2 class="product-name"></h2>
+        <span class="product-cat muted"></span>
+      </div>
+      <span class="badge product-badge"></span>
+    </header>
+    <ul class="product-stock"></ul>
+  </article>
+</template>
+{% endblock %}
+
+{# Footer removed on this page so the chat can fill the screen. -#}
+{% block footer %}{% endblock %}
+
+{# ===== SECTION: Scripts - bot.js must load before ask.js (ask.js uses window.HBBot) ===== -#}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/bot.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ask.js') }}" defer></script>
+{% endblock %}

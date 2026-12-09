@@ -1,0 +1,292 @@
+/* ==========================================================================
+   Ask page: chat with Hbot
+   ========================================================================== */
+/* FILE GUIDE (ask.css)
+   What: the Ask page (/ask): chat with Hbot. Intro (big bot + greeting + starter chips), message thread,
+   answer cards with product/stock info and visit plans, and the sticky composer (ask bar).
+   Who loads it: client_web/templates/ask.html (body class .page-ask), together with bot.css.
+   LOAD ORDER: after tokens/base/components, site.css and bot.css.
+   JS: static/js/ask.js builds all messages from the POST /api/ask JSON and toggles the state classes below.
+   Light/dark: tokens only, follows the theme.
+   
+   ===== SECTION: Page + chat column =====
+   DESIGN: 76px = header height from site.css (keep in sync). --chat-width = max width of the conversation. */
+.page-ask main { display: flex; flex-direction: column; min-height: calc(100svh - 76px); }
+
+.chat {
+  --chat-width: 780px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: calc(var(--chat-width) + 2 * var(--space-6));
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+}
+
+/* ===== SECTION: Intro - bot, status, title, starters =====
+   Shown before the first question. */
+/* ---------- Intro: big bot, greeting, starters ---------- */
+.chat-intro {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-8);
+  padding: clamp(var(--space-8), 8vh, var(--space-20)) 0 var(--space-8);
+  text-align: center;
+}
+.chat-intro-inner {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-6);
+}
+/* DESIGN: size of the big bot on the intro (see bot.css for how --bot scales it). */
+.bot-main { --bot: 132px; }
+
+.chat-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+/* STATE: online/offline dot. ask.js toggles .is-offline on .chat when the status text is "Offline"
+   (server unavailable or network error) -> dot turns magenta (--signal). */
+.status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--success); }
+.chat.is-offline .status-dot { background: var(--signal); }
+.chat-title { margin: var(--space-3) 0 var(--space-3); font-size: clamp(2.2rem, 1.6rem + 2.4vw, 3.4rem); }
+.chat-lead { margin-inline: auto; white-space: nowrap; }   /* DESIGN: one line on tablets and up */
+.chat-new { display: none; }
+
+/* DESIGN: starter chips sit on one line; on narrow screens the row scrolls sideways instead of wrapping. */
+.chat-starters {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: safe center;
+  gap: var(--space-2);
+  width: max-content;
+  max-width: min(92vw, 900px);   /* may be wider than the chat column so all chips fit */
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-block: 2px;   /* room for the focus ring */
+}
+.chat-starters::-webkit-scrollbar { display: none; }
+.chat-starters .chip { flex: none; white-space: nowrap; }
+/* Suggestions under an answer: all on one line; long ones shrink and end in "..." (full text in the tooltip) */
+.answer-suggestions .chip { display: block; flex: 0 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* STATE: .has-messages is added to .chat by ask.js after the first question and removed by "New chat".
+   It turns the intro into a compact sticky top bar, hides lead + starters, and shows the "New chat" button. */
+/* Once the conversation starts, the intro shrinks into a sticky bar */
+.chat.has-messages .chat-intro {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  justify-items: stretch;
+  padding: var(--space-3) 0;
+  text-align: left;
+  background: linear-gradient(var(--bg) 75%, transparent);
+}
+.chat.has-messages .chat-intro-inner {
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  justify-items: start;
+  gap: var(--space-4);
+}
+.chat.has-messages .bot-main { --bot: 52px; }
+.chat.has-messages .chat-title { margin: 0; font-size: var(--text-lg); }
+.chat.has-messages .chat-lead,
+.chat.has-messages .chat-starters { display: none; }
+.chat.has-messages .chat-status { order: 2; }
+.chat.has-messages .chat-hello { display: flex; flex-direction: column-reverse; }
+.chat.has-messages .chat-new { display: inline-flex; }
+
+/* ===== SECTION: Thread - user bubbles + bot answers =====
+   .msg-user = the user's question (inverse bubble, right side). .msg-bot = mini bot + answer card (left side).
+   DESIGN: bubble corners use --radius-xl with one --radius-sm "tail" corner. */
+/* ---------- Thread ---------- */
+.thread {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  margin: 0;
+  padding: var(--space-4) 0 var(--space-8);
+  list-style: none;
+}
+.thread:empty { display: none; }
+
+.msg { display: flex; gap: var(--space-3); max-width: 100%; }
+.msg-user { justify-content: flex-end; }
+.bubble {
+  max-width: min(80%, 520px);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-xl) var(--radius-xl) var(--radius-sm) var(--radius-xl);
+  background: var(--surface-inverse);
+  color: var(--text-inverse);
+  overflow-wrap: anywhere;
+}
+
+.msg-bot { align-items: flex-start; }
+.msg-bot .bot-mini { margin-top: 2px; }
+.answer {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm) var(--radius-xl) var(--radius-xl) var(--radius-xl);
+  background: var(--surface);
+  box-shadow: var(--shadow-1);
+}
+.answer-text { font-size: var(--text-base); line-height: var(--leading-normal); white-space: pre-line; }   /* keeps the AI's line breaks and bullet lists */
+.answer .sources { margin-top: 0; }
+.answer-suggestions { display: flex; flex-wrap: nowrap; gap: var(--space-2); min-width: 0; padding-block: 2px; }   /* one line; min-width 0 lets it shrink inside the grid */
+.answer-suggestions::-webkit-scrollbar { display: none; }
+.answer-retry { justify-self: start; }
+
+/* STATE / BACKEND: answer card class is "answer answer-<status>", where status comes from the API JSON
+   (answered, not_found, unavailable, error), or "network" when ask.js cannot reach the server.
+   not_found = dashed border; unavailable/network = soft magenta background (+ a "Try again" button). */
+.answer-not_found { border-style: dashed; }
+.answer-unavailable, .answer-network {
+  border-color: transparent;
+  background: var(--signal-soft);
+}
+
+/* STATE: .answer-thinking is the temporary "typing" card ask.js shows while waiting. The bot next to it
+   gets data-state="thinking". DESIGN: three dots bounce on a 1s loop, staggered by .15s. */
+/* Thinking bubble */
+.answer-thinking { flex: none; padding: var(--space-4) var(--space-5); }
+.typing-dots { display: inline-flex; gap: 6px; align-items: center; height: 20px; }
+.typing-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: hb-dot 1s var(--ease-in-out) infinite;
+}
+.typing-dots span:nth-child(2) { animation-delay: .15s; }
+.typing-dots span:nth-child(3) { animation-delay: .3s; }
+@keyframes hb-dot {
+  0%, 80%, 100% { opacity: .3; transform: translateY(0); }
+  40%           { opacity: 1;  transform: translateY(-4px); }
+}
+
+/* ===== SECTION: Product cards in answers =====
+   BACKEND: one card per product from the API JSON. The header badge colour (badge-success/-warning/-danger)
+   and each .stockbar class (.is-low/.is-empty) come from the per-branch status ok/low/out. See components.css.
+   Branch names link to /branches#<branch id>. */
+/* ---------- Product cards inside an answer ---------- */
+.product {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.product-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+.product-sku { font-size: var(--text-xs); color: var(--accent-text); letter-spacing: .06em; }
+.product-name { margin: 2px 0; font-size: var(--text-lg); }
+.product-cat { font-size: var(--text-sm); }
+.product-stock { margin: 0; padding: 0; list-style: none; }
+.product-stock .stock-row { grid-template-columns: minmax(84px, 130px) 1fr auto; }
+.stock-row-name { color: var(--text); text-decoration: none; }
+.stock-row-name:hover { color: var(--accent-text); text-decoration: underline; }
+
+/* ===== SECTION: Composer =====
+   Sticky bottom area with the .askbar (styled in components.css) and a small note. Fades into --bg once the chat has messages. */
+/* ---------- Composer ---------- */
+.composer {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  padding: var(--space-4) 0 var(--space-5);
+}
+.chat.has-messages .composer { background: linear-gradient(transparent, var(--bg) 30%); }
+.composer-note { margin-top: var(--space-3); font-size: var(--text-xs); text-align: center; }
+
+/* @media (max-width: 640px): phones -> tighter padding, smaller bots, ask bar text 16px (prevents iOS zoom),
+   mini bots next to answers hidden, product header stacks, narrower branch-name column. */
+@media (max-width: 640px) {
+  .chat { padding: 0 var(--space-4); }
+  .chat-lead { white-space: normal; max-width: 34ch; }   /* too long for one line on a phone */
+  .bot-main { --bot: 104px; }
+  .chat.has-messages .bot-main { --bot: 44px; }
+  .chat-new { padding: 0 var(--space-3); }
+  .askbar { padding-left: var(--space-4); }
+  .askbar input { font-size: var(--text-base); }
+  .msg-bot .bot-mini { display: none; }
+  .answer { padding: var(--space-4); }
+  .product { padding: var(--space-4); }
+  .product-head { flex-direction: column; }
+  .product-stock .stock-row { grid-template-columns: 84px 1fr auto; gap: var(--space-3); }
+}
+
+/* A11Y: @media (prefers-reduced-motion: reduce) -> typing dots stop bouncing (still visible). */
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots span { animation: none; opacity: .7; }
+}
+
+/* ===== SECTION: Product details =====
+   Optional image, description and price inside a product card (only rendered when the API sends them). */
+/* ---------- Product details ---------- */
+.product-details { display: flex; gap: var(--space-4); align-items: flex-start; margin-bottom: var(--space-4); }
+.product-details .product-img { width: 84px; height: 84px; object-fit: cover; border-radius: var(--radius-md); border: 1px solid var(--border); flex: none; }
+.product-desc { color: var(--text); font-size: var(--text-sm); line-height: var(--leading-normal); }
+.product-price { margin-top: var(--space-2); font-family: var(--font-mono); font-size: var(--text-lg); font-weight: var(--weight-medium); }
+
+/* ===== SECTION: Visit plan =====
+   Answer to "where can I buy all of these?": options with numbered branch stops joined by a dashed route line.
+   STATE: ask.js adds .is-best to the first option (cyan tint). Option badge = badge-success if complete, else badge-warning.
+   BACKEND: .plan-missing lists items no branch has, from the API JSON (warning colour). */
+/* ---------- Visit plan (basket question) ---------- */
+.plan { display: grid; gap: var(--space-3); }
+.plan-option {
+  padding: var(--space-4) var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-2);
+}
+.plan-option.is-best { border-color: var(--accent-border); background: linear-gradient(135deg, var(--accent-soft), transparent 70%), var(--surface-2); }
+.plan-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-4); }
+.plan-head .label { margin: 0; color: var(--accent-text); }
+.plan-stops { position: relative; display: grid; gap: var(--space-4); margin: 0; padding: 0; list-style: none; }
+.plan-stop { position: relative; display: flex; gap: var(--space-4); }
+.plan-stop:not(:last-child)::before {      /* dashed route line between stops */
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 30px;
+  bottom: calc(-1 * var(--space-4));
+  border-left: 2px dashed var(--accent-border);
+}
+.plan-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-fg);
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+.plan-branch { font-weight: var(--weight-bold); color: var(--text); text-decoration: none; }
+.plan-branch:hover { color: var(--accent-text); text-decoration: underline; }
+.plan-items { margin: var(--space-1) 0 0; padding: 0; list-style: none; font-size: var(--text-sm); color: var(--text-muted); }
+.plan-qty { font-family: var(--font-mono); color: var(--text); }
+.plan-missing { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px dashed var(--border); font-size: var(--text-sm); color: var(--warning); }
+
+/* Phones: answer suggestions keep their full text and the row scrolls sideways (still one line) */
+@media (max-width: 640px) {
+  .answer-suggestions { overflow-x: auto; scrollbar-width: none; }
+  .answer-suggestions::-webkit-scrollbar { display: none; }
+  .answer-suggestions .chip { flex: none; overflow: visible; }
+}
