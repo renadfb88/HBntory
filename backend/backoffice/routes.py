@@ -7,7 +7,7 @@ from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from argon2 import PasswordHasher
 
 from database import db
-from models import User, Branch, Stock
+from models import User, Branch, Stock, ActivityLog, log_activity
 from auth import role_required
 import hmac
 
@@ -399,6 +399,8 @@ def create_user():
 
     db.session.add(user)
 
+    log_activity(g.user, "user.create", detail=user.username)
+
     failure = commit_changes()
 
     if failure is not None:
@@ -487,6 +489,8 @@ def update_user(user_id):
     for field, value in changes.items():
         setattr(user, field, value)
 
+    log_activity(g.user, "user.update", detail=user.username)
+
     failure = commit_changes()
 
     if failure is not None:
@@ -530,6 +534,8 @@ def change_password(user_id):
 
     user.password_hash = ph.hash(password)
 
+    log_activity(g.user, "user.password", detail=user.username)
+
     failure = commit_changes()
 
     if failure is not None:
@@ -556,6 +562,8 @@ def delete_user(user_id):
         return error("Admin cannot be deleted", 403)
 
     user.is_deleted = True
+
+    log_activity(g.user, "user.delete", detail=user.username)
 
     failure = commit_changes()
 
@@ -681,6 +689,20 @@ def add_stock():
 
         db.session.add(stock)
 
+    stock = Stock.query.filter_by(
+        product_id=sku,
+        branch_id=branch_id
+    ).first()
+
+    log_activity(
+        g.user,
+        "stock.add",
+        branch_id=branch_id,
+        product_id=sku,
+        quantity=quantity,
+        quantity_after=stock.quantity
+    )
+
     failure = commit_changes()
 
     if failure is not None:
@@ -769,6 +791,20 @@ def remove_stock():
             }
         )
 
+    stock = Stock.query.filter_by(
+        product_id=product_id,
+        branch_id=branch_id
+    ).first()
+
+    log_activity(
+        g.user,
+        "stock.remove",
+        branch_id=branch_id,
+        product_id=product_id,
+        quantity=quantity,
+        quantity_after=stock.quantity
+    )
+
     failure = commit_changes()
 
     if failure is not None:
@@ -835,3 +871,43 @@ def get_product(product_id):
         "Product retrieved successfully",
         product
     )
+
+
+@routes.get("/stock/movements")
+@role_required("store_manager")
+def stock_movements():
+    logs = ActivityLog.query.filter(
+        ActivityLog.branch_id == g.user.branchID,
+        ActivityLog.action.in_(["stock.add", "stock.remove"])
+    ).order_by(ActivityLog.id.desc()).all()
+
+    return success("Stock movements retrieved", [
+        {
+            "id": log.id,
+            "product_id": log.product_id,
+            "change": log.action.split(".")[1],
+            "quantity": log.quantity,
+            "quantity_after": log.quantity_after,
+            "username": log.username,
+            "created_at": log.created_at.isoformat()
+        }
+        for log in logs
+    ])
+
+
+@routes.get("/activity")
+@role_required("admin")
+def activity_logs():
+    logs = ActivityLog.query.order_by(ActivityLog.id.desc()).all()
+
+    return success("Activity logs retrieved", [
+        {
+            "id": log.id,
+            "username": log.username,
+            "role": log.role,
+            "action": log.action,
+            "detail": log.detail,
+            "created_at": log.created_at.isoformat()
+        }
+        for log in logs
+    ])

@@ -1,7 +1,7 @@
 import os
-from flask import Flask
+from flask import Flask, render_template
 from flask_wtf.csrf import CSRFProtect
-from auth import auth
+from auth import auth, role_required
 from database import db
 from flask_migrate import Migrate
 import models
@@ -31,6 +31,19 @@ db.init_app(app)
 
 # Initialize migrations
 migrate = Migrate(app, db)
+
+
+@app.get("/history")
+@role_required("store_manager")
+def history():
+    return render_template("history.html")
+
+
+@app.get("/activity")
+@role_required("admin")
+def activity():
+    return render_template("activity.html")
+
 
 if __name__ == "__main__":
     app.run(port=5000)

@@ -78,3 +78,26 @@ class Stock(db.Model):
     
 
 
+
+
+class ActivityLog(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), nullable=True)
+    role = db.Column(db.String(50), nullable=True)
+    action = db.Column(db.String(50), nullable=False)
+    detail = db.Column(db.String(255), nullable=True)
+    branch_id = db.Column(db.Integer, db.ForeignKey('branch.id'), nullable=True)
+    product_id = db.Column(db.String(50), nullable=True)
+    quantity = db.Column(db.Integer, nullable=True)
+    quantity_after = db.Column(db.Integer, nullable=True)
+    created_at = db.Column(db.DateTime, default=db.func.current_timestamp(), nullable=False)
+
+
+def log_activity(user, action, detail=None, **kwargs):
+    db.session.add(ActivityLog(
+        username=user.username,
+        role=user.role,
+        action=action,
+        detail=detail,
+        **kwargs
+    ))

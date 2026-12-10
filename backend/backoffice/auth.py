@@ -25,7 +25,8 @@ def login():
     if request.method == "GET":
         return render_template("login.html")
 
-    from models import User
+    from models import User, log_activity
+    from database import db
 
     username = request.form.get("username", "").strip()
     password = request.form.get("password", "")
@@ -42,6 +43,9 @@ def login():
         ), 401
 
     session.clear()
+    log_activity(user, "login")
+    db.session.commit()
+
     session["user_id"] = user.id
 
     if user.role == "admin":
@@ -52,6 +56,14 @@ def login():
 
 @auth.post("/logout")
 def logout():
+    from models import User, log_activity
+    from database import db
+
+    user = db.session.get(User, session.get("user_id")) if session.get("user_id") else None
+    if user:
+        log_activity(user, "logout")
+        db.session.commit()
+
     session.clear()
     return redirect(url_for("auth.login"), code=303)
 
