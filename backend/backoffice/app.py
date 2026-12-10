@@ -26,6 +26,10 @@ CSRFProtect(app)
 app.register_blueprint(auth)
 app.register_blueprint(routes)
 
+#frontend pages blueprint
+from pages import pages
+app.register_blueprint(pages)
+
 # Initialize database
 db.init_app(app)
 
