@@ -388,3 +388,19 @@ REST API errors use the following JSON structure:
 
 Error responses must not expose passwords, tokens,
 or sensitive internal information.
+
+## Stock History and Activity Log
+
+### GET /api/stock/movements
+
+- Role: store_manager
+- Returns stock movements for the user's branch.
+- Fields: id, product_id, change, quantity, quantity_after, username, created_at.
+
+### GET /api/activity
+
+- Role: admin
+- Returns system activity logs.
+- Fields: id, username, role, action, detail, created_at.
+
+Both endpoints are read-only and return records from newest to oldest.
