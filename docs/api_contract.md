@@ -62,42 +62,40 @@ All endpoints require admin authorization.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | /users | Display users |
-| GET | /users/create | Display user creation form |
-| POST | /users/create | Create a common user |
-| GET | /users/{id}/edit | Display user edit form |
-| POST | /users/{id}/edit | Update user information or branch |
-| POST | /users/{id}/password | Change user password |
-| POST | /users/{id}/delete | Soft-delete a user |
+| GET | /api/users | List users |
+| POST | /api/users | Create a common user |
+| POST | /api/users/{id}/edit/ | Update user information or branch |
+| POST | /api/users/{id}/password | Change user password |
+| POST | /api/users/{id}/delete/ | Soft-delete a user |
 
-#### POST /users/create
+#### POST /api/users
 
-Form fields:
+JSON fields:
 
 | Field | Type | Required |
 |---|---|---|
 | username | String | Yes |
 | password | String | Yes |
-| branch_id | Integer | Yes |
+| branchID | Integer | Yes |
 
-#### POST /users/{id}/edit
+#### POST /api/users/{id}/edit/
 
-Form fields:
+JSON fields:
 
 | Field | Type | Required |
 |---|---|---|
 | username | String | Yes |
-| branch_id | Integer | Yes |
+| branchID | Integer | Yes |
 
-#### POST /users/{id}/password
+#### POST /api/users/{id}/password
 
-Form fields:
+JSON fields:
 
 | Field | Type | Required |
 |---|---|---|
 | password | String | Yes |
 
-#### POST /users/{id}/delete
+#### POST /api/users/{id}/delete/
 
 Sets is_deleted to true without removing the database record.
 
@@ -113,10 +111,10 @@ Sets is_deleted to true without removing the database record.
 - The admin account cannot be deleted or renamed.
 - Additional admin accounts cannot be created.
 - Existing stock records remain unchanged after user deletion.
-- Successful form submissions redirect to the user list.
+- Successful user operations return JSON responses.
 - Invalid branch IDs return 404.
 - Duplicate usernames return 409.
-- Invalid form fields return 422.
+- Invalid request fields return 400.
 - Passwords must be non-empty.
 - The admin account cannot be assigned to a branch
   or converted into a common user.
@@ -139,23 +137,23 @@ All endpoints require common user authorization.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | /stock | Display stock in the assigned branch |
-| GET | /stock/{product_id} | Display available product quantity |
-| POST | /stock/add | Add stock |
-| POST | /stock/remove | Remove stock |
+| GET | /api/stock | Display stock in the assigned branch |
+| GET | /api/stock/{product_id} | Display available product quantity |
+| POST | /api/stock/add | Add stock |
+| POST | /api/stock/remove | Remove stock |
 
-#### POST /stock/add
+#### POST /api/stock/add
 
-Form fields:
+JSON fields:
 
 | Field | Type | Required |
 |---|---|---|
 | product_id | String (SKU) | Yes |
 | quantity | Integer | Yes |
 
-#### POST /stock/remove
+#### POST /api/stock/remove
 
-Form fields:
+JSON fields:
 
 | Field | Type | Required |
 |---|---|---|
@@ -172,13 +170,13 @@ Form fields:
 - Each branch and product pair has at most one stock record.
 - Stock quantities cannot become negative.
 - Stock updates must be atomic.
-- Only products with positive quantities appear in the stock list.
-- An existing product without stock has a quantity of zero.
+- Stock lists include existing records, including zero quantities.
+- A missing stock record returns 404.
 - Removing more than the available quantity returns 409.
 - Unknown products return 404.
-- Invalid quantities return 422.
+- Invalid quantities return 400.
 - Admin users cannot access stock management endpoints.
-- Successful stock updates redirect to the stock list.
+- Successful stock updates return JSON responses.
 
 ### Product Integration
 
@@ -365,7 +363,19 @@ to authorized internal services.
 Backoffice errors are displayed through HTML responses
 with the appropriate HTTP status code.
 
-REST API errors use the following JSON structure:
+Backoffice APIs use the following JSON structure:
+
+```json
+{
+  "success": true,
+  "message": "Operation completed",
+  "data": null
+}
+```
+
+Backoffice API errors use success: false with an appropriate HTTP status.
+
+AI Query Service errors use the following JSON structure:
 
 ```json
 {

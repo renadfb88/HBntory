@@ -117,6 +117,7 @@ async def ask_agent(question):
                         if name not in allowed_tools:
                             raise RuntimeError("Unknown MCP tool")
 
+                        print(f"MCP tool: {name}", flush=True)
                         result = await session.call_tool(
                             name,
                             arguments=function.get("arguments") or {}

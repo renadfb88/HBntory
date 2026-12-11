@@ -58,3 +58,18 @@ information and availability using an AI assistant.
 - Product information comes from the external API.
 - AI responses use actual product and stock data.
 - All system components communicate successfully.
+
+## Implementation Priorities
+
+1. Database schema and initial data.
+2. Authentication and authorization.
+3. Backoffice user and stock management.
+4. External Product API and MCP integration.
+5. AI Query Service.
+6. Client Web Interface.
+7. Integration testing and documentation.
+
+## Stretch Goals
+
+Stock movement history and activity logging are optional
+features and do not replace any core MVP requirements.

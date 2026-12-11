@@ -97,3 +97,24 @@ Decision: A single ActivityLog database table.
 
 Reason: Support stock history and administrative
 activity tracking without duplicating records.
+
+## Technical Trade-offs
+
+- Flask over Django: Less setup and complexity for the project scope.
+- SQLite over PostgreSQL: Easier local development, with limited concurrent writes.
+- REST over WebSockets: Simple request-response communication is sufficient for independent queries.
+- Sessions over JWT: Simpler authentication for the server-rendered Backoffice.
+- Ollama over cloud AI APIs: Local inference without API costs, with hardware and performance limitations.
+- Single AI agent over multiple agents: Reduced implementation complexity.
+
+## Password Hashing and Verification
+
+Passwords are hashed using Argon2id with a randomly generated salt.
+During login, PasswordHasher.verify() validates the submitted
+password against the stored hash.
+
+SHA256 alone is unsuitable for password storage because it is
+designed to be fast, making brute-force attacks easier.
+
+Argon2id uses configurable memory and computational costs
+to make password guessing more expensive.
