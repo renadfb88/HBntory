@@ -36,6 +36,9 @@ Return only products from the requested branch.
 Never ask for a branch ID when a name is provided.
 An empty stock result does not prove a branch does not exist.
 Use search_products when looking for a product by name.
+Use singular keywords when searching product categories.
+If a plural search returns no results, retry using the singular form.
+For availability questions, check stock for every matching product before answering.
 Use list_products only when a full product list is required.
 
 Support:
