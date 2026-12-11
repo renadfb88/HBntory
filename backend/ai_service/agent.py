@@ -40,6 +40,11 @@ Use singular keywords when searching product categories.
 If a plural search returns no results, retry using the singular form.
 For availability questions, check stock for every matching product before answering.
 Use list_products only when a full product list is required.
+Do not repeat tool calls with the same arguments.
+For shopping lists, search each requested product category once.
+Call get_branch_stock without arguments once to retrieve all branch stock.
+Match product SKUs and compare available quantities with requested quantities.
+Reuse previous tool results when available.
 
 Support:
 - Product details.
@@ -88,6 +93,7 @@ async def ask_agent(question):
             ]
 
             allowed_tools = {tool.name for tool in available}
+            tool_cache = {}
 
             async with httpx.AsyncClient(timeout=180) as client:
                 for _ in range(12):
@@ -121,15 +127,26 @@ async def ask_agent(question):
                             raise RuntimeError("Unknown MCP tool")
 
                         print(f"MCP tool: {name}", flush=True)
-                        result = await session.call_tool(
-                            name,
-                            arguments=function.get("arguments") or {}
-                        )
+                        arguments = function.get("arguments") or {}
+                        cache_key = (name, json.dumps(arguments, sort_keys=True))
 
-                        data = result.model_dump(
-                            mode="json",
-                            by_alias=True
-                        )
+                        if cache_key in tool_cache:
+                            result = tool_cache[cache_key]
+                        else:
+                            result = await session.call_tool(
+                                name,
+                                arguments=arguments
+                            )
+                            if not result.isError:
+                                tool_cache[cache_key] = result
+
+                        if result.structuredContent is not None and not result.isError:
+                            data = result.structuredContent
+                        else:
+                            data = result.model_dump(
+                                mode="json",
+                                by_alias=True
+                            )
 
                         messages.append({
                             "role": "tool",
