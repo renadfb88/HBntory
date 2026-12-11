@@ -110,7 +110,7 @@ def get_branch_stock(
 
 @mcp.tool()
 def search_products(query: str) -> dict:
-    """Search products by name or keyword."""
+    """Search products by name or singular keyword, such as laptop instead of laptops."""
     return fetch_products(
         "/api/v1/products/search",
         params={"q": query}
