@@ -98,7 +98,7 @@ async def ask_agent(question):
                             "messages": messages,
                             "tools": tools,
                             "stream": False,
-                            "think": False,
+                            "think": True,
                             "options": {"temperature": 0}
                         }
                     )

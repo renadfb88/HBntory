@@ -57,7 +57,7 @@
           {% endfor %}
           {# BACKEND: backoffice_url - Backoffice app URL from app.py inject_globals() (env BACKOFFICE_URL,
              default http://localhost:5000). Staff sign-in lives in the Backoffice, not here. -#}
-          <li class="nav-staff"><a class="nav-link" href="{{ backoffice_url }}">Staff sign in</a></li>
+          <li class="nav-staff"><a class="nav-link" href="{{ BACKOFFICE_URL }}">Staff sign in</a></li>
         </ul>
         {# Theme toggle: data-theme-toggle is wired by design-system theme.js. Keep the attribute.
            .i-moon / .i-sun icons are shown or hidden by CSS per theme. -#}
