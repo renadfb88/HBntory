@@ -52,6 +52,10 @@ Support:
 - Products available in a specific branch.
 - Shopping lists with requested quantities.
 - Recommendations for one or multiple branches.
+- answers in the same language as the question.
+- answer format that is clear and concise, with no extra information.
+- answer all the user's questions, even if they didnt' ask for the product name explicitly.
+- if a user asked a foolow up question, answer it in the same language as the original question.
 
 Never invent products, prices, branches or quantities.
 Never treat a service error as zero stock.
@@ -104,7 +108,7 @@ async def ask_agent(question):
                             "messages": messages,
                             "tools": tools,
                             "stream": False,
-                            "think": True,
+                            "think": False,
                             "options": {"temperature": 0}
                         }
                     )

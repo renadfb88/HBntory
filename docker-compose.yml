@@ -1,0 +1,52 @@
+# HBntory: our three services.
+# Before "docker compose up", start the official Product API (its own repo, port 5001)
+# and Ollama on your machine. See the steps in the README.
+
+services:
+  backoffice:
+    build:
+      context: .
+      dockerfile: backend/backoffice/Dockerfile
+    env_file: .env
+    environment:
+      PRODUCT_API_URL: http://host.docker.internal:5001
+    ports:
+      - "5000:5000"
+    volumes:
+      - backoffice_data:/app/backend/backoffice/instance   # SQLite database file
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  ai_service:
+    build:
+      context: .
+      dockerfile: backend/ai_service/Dockerfile
+    env_file: .env
+    environment:
+      PRODUCT_API_URL: http://host.docker.internal:5001
+      BACKOFFICE_URL: http://backoffice:5000
+      OLLAMA_URL: http://host.docker.internal:11434
+    ports:
+      - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - backoffice
+    restart: unless-stopped
+
+  client_web:
+    build:
+      context: .
+      dockerfile: frontend/client_web/Dockerfile
+    environment:
+      AI_SERVICE_URL: http://ai_service:8000/api/ask
+      BACKOFFICE_URL: http://localhost:5000   # used for links in the browser
+    ports:
+      - "3000:3000"
+    depends_on:
+      - ai_service
+    restart: unless-stopped
+
+volumes:
+  backoffice_data:

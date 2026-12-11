@@ -7,6 +7,7 @@ from models import Stock
 from argon2 import PasswordHasher
 # this to hide the password when typing it in the terminal
 from getpass import getpass 
+import os
 import requests
 
 
@@ -55,7 +56,7 @@ def create_branches():
 
 def get_products():
     response = requests.get(
-        "http://localhost:5001/api/v1/products",
+        os.getenv("PRODUCT_API_URL", "http://localhost:5001").rstrip("/") + "/api/v1/products",
         timeout=5
     )
     response.raise_for_status()
