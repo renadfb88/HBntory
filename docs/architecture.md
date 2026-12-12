@@ -21,11 +21,9 @@ Product data (name, description, price, brand, supplier, category) lives only in
 | Product API (official) | external repo `hbtn-edu/hbntory-products-api` | Docker container provided by Holberton | 5001 | Source of truth for product details. Has no quantities. |
 | Client Web | `frontend/client_web/` | Flask, Jinja templates, vanilla JS | 3000 | Public pages (`/`, `/ask`, `/branches`, `/about`) and a `POST /api/ask` proxy to the AI service. |
 
-The shared design system (CSS tokens, components, theme script) is in `frontend/system_design/` and is served to the pages under `/ds/`.
+The shared design system (CSS tokens, components, theme script) is in `frontend/design-system/` and is served to the pages under `/ds/` by both the Backoffice and the Client Web.
 
 ## 3. Services diagram
-
-Mermaid source: [`architecture.mmd`](architecture.mmd)
 
 ```mermaid
 flowchart LR
@@ -68,7 +66,7 @@ flowchart LR
 | Customer browser to Client Web to AI service | REST, `POST /api/ask` with JSON | Each question is independent and gets one answer, so request/response is enough. WebSocket streaming is not needed for the MVP. The browser only talks to the Client Web, so the AI service URL stays private and no CORS is needed. |
 | AI service to MCP server | MCP over stdio | The AI service starts the MCP server as a child process. No extra port or network exposure. |
 | MCP server to Product API and Backoffice | REST GET with httpx, 5 second timeout | Read-only. Stock reads need a Bearer service token. |
-| AI service to LLM | Ollama `/api/chat` with tool definitions, temperature 0 | Runs locally, supports tool calling, no paid API key. |
+| AI service to LLM | Ollama `/api/chat` with tool definitions, temperature 0, 300 second timeout | Runs locally, supports tool calling, no paid API key. |
 
 ## 5. Data model
 
@@ -76,9 +74,9 @@ Implemented in `backend/backoffice/models.py`, with migrations in `backend/backo
 
 ```mermaid
 erDiagram
-    BRANCH ||--o{ USER : "has store managers"
+    BRANCH |o--o{ USER : "has store managers"
     BRANCH ||--o{ STOCK : "holds"
-    BRANCH ||--o{ ACTIVITY_LOG : "stock events"
+    BRANCH |o--o{ ACTIVITY_LOG : "branch events"
 
     BRANCH {
         int id PK
@@ -111,13 +109,15 @@ erDiagram
         string role
         string action "login, logout, user.*, stock.add, stock.remove"
         string detail
-        int branch_id FK
+        int branch_id FK "null for admin and login events"
         string product_id
         int quantity
         int quantity_after
         datetime created_at
     }
 ```
+
+`USER.branchID` and `ACTIVITY_LOG.branch_id` are nullable, so those two relations are optional: the admin has no branch, and login, logout and user events are logged without one. Every stock row must have a branch.
 
 ### Rules enforced by the database
 
@@ -140,7 +140,7 @@ erDiagram
 
 ### Seed
 
-`backend/backoffice/seed.py` creates the `admin` account (password typed at the prompt and stored as an Argon2 hash), two branches (Malqa District and Olaya District, Riyadh), and sample stock for products read from the Product API. Run it after `flask db upgrade`.
+`backend/backoffice/seed.py` creates the `admin` account (password typed at the prompt and stored as an Argon2 hash), two branches (Malqa District and Olaya District, Riyadh), and 10 units of every product from the Product API in each branch. Run it after `flask db upgrade`. Store managers are then created by the admin.
 
 ## 6. Main flows
 
@@ -154,19 +154,29 @@ erDiagram
 
 ### 6.2 Admin manages users
 
-The single `admin` account lists, creates, edits (username, branch), resets passwords for, and soft-deletes store managers through `/api/users...`. All stock routes return 403 for the admin. The admin account itself cannot be edited or deleted through these routes.
+The single `admin` account lists, creates, edits (username, branch), resets passwords for, and soft-deletes store managers through `/api/users...`. All stock routes return 403 for the admin. The admin account itself cannot be edited, have its password reset, or be deleted through these routes (403).
 
 ### 6.3 Customer asks a question
 
 1. The customer types a question on `/ask` and presses Send. The page shows a loading indicator.
-2. The Client Web forwards it to the AI service `POST /api/ask` (timeout 150 s).
+2. The Client Web forwards it to the AI service `POST /api/ask`. The timeout is `AI_TIMEOUT`: 150 s by default, set to 300 s in `docker-compose.yml`.
 3. The agent sends the question and the MCP tool list to Ollama. When the model asks for a tool, the agent calls it through MCP and sends the result back, for up to 12 rounds. Each call is logged as `MCP tool: <name>`.
 4. The system prompt tells the model to answer only from tool results, never to treat a service error as zero stock, and to say when data is missing.
-5. The Client Web returns `{status, answer, ...}` to the page: `answered`, `not_found`, `unavailable` (service down), or `error` (empty question).
+5. The Client Web returns `{status, answer, ...}` to the page: `answered`, `not_found`, `unavailable` (service down or timeout, HTTP 503), or `error` (empty or invalid question, HTTP 400).
 
 ## 7. Interfaces
 
 ### Backoffice (port 5000)
+
+HTML pages (each loads its data from the JSON API below):
+
+| Path | Who |
+|---|---|
+| `/auth/login` | Public |
+| `/overview`, `/users`, `/users/new`, `/users/<id>`, `/branches`, `/activity` | admin |
+| `/dashboard`, `/stock`, `/stock/update`, `/stock/<sku>`, `/history`, `/alerts` | store_manager |
+
+JSON API and auth:
 
 | Method and path | Who | Purpose |
 |---|---|---|
@@ -178,10 +188,10 @@ The single `admin` account lists, creates, edits (username, branch), resets pass
 | `POST /api/users/<id>/password` | admin | Reset password |
 | `POST /api/users/<id>/delete/` | admin | Soft delete |
 | `GET /api/branches` | admin | List branches |
-| `GET /api/activity`, `GET /activity` | admin | Activity log |
+| `GET /api/activity` | admin | Activity log |
 | `GET /api/stock`, `GET /api/stock/<sku>` | store_manager | Own branch stock |
 | `POST /api/stock/add`, `POST /api/stock/remove` | store_manager | Change own branch stock |
-| `GET /api/stock/movements`, `GET /history` | store_manager | Own branch stock history |
+| `GET /api/stock/movements` | store_manager | Own branch stock history |
 | `GET /api/products`, `GET /api/products/<sku>` | store_manager | Proxy to the Product API |
 | `GET /internal/stock?product_id=&branch_id=` | Service token | Read-only stock for the MCP server (quantity > 0 only) |
 
@@ -193,13 +203,15 @@ The single `admin` account lists, creates, edits (username, branch), resets pass
 | `get_product` | `product_id` (SKU) | Product API `GET /api/v1/products/<sku>` |
 | `search_products` | `query` | Product API `GET /api/v1/products/search?q=` |
 | `get_product_stock` | `product_id` (SKU) | Backoffice `GET /internal/stock?product_id=` |
-| `get_branch_stock` | `branch_id` or `branch_name` | Backoffice `GET /internal/stock?branch_id=`, filtered by name |
+| `get_branch_stock` | `branch_id` or `branch_name` | Backoffice `GET /internal/stock?branch_id=`, filtered by name, with product names added |
 
-Errors are raised as tool errors with a clear message: "Product not found", "Product API is unavailable", "Product API request timed out", "Stock API is unavailable".
+Errors are raised as tool errors with a clear message: "Product not found", "Product API is unavailable", "Product API request timed out", "Stock API is unavailable", "Stock API request timed out".
+
+Because `/internal/stock` only returns quantities above zero, an empty branch and a branch that doesn't exist both give an empty list.
 
 ### AI Query Service (port 8000)
 
-`POST /api/ask` with `{"question": "..."}` returns `{"answer": "..."}`. An empty question returns 422; any failure returns 503.
+`POST /api/ask` with `{"question": "..."}` returns `{"answer": "..."}`. A missing or empty question returns 422 (`VALIDATION_ERROR`); any failure returns 503 (`SERVICE_UNAVAILABLE`).
 
 ## 8. Security decisions
 
@@ -214,14 +226,16 @@ Errors are raised as tool errors with a clear message: "Product not found", "Pro
 
 ## 9. Deployment
 
-Each of our services runs in its own container from `docker-compose.yml` (Backoffice, AI service with the MCP server inside, Client Web). The Product API runs from its own repository and Ollama runs on the host.
+Each of our services runs in its own container from `docker-compose.yml` (Backoffice, AI service with the MCP server inside, Client Web). The Product API runs from its own repository and Ollama runs on the host. The SQLite file is kept in the `backoffice_data` volume.
 
 Inside a container, `localhost` is the container itself, so the compose file sets:
 
 - `PRODUCT_API_URL=http://host.docker.internal:5001`
 - `OLLAMA_URL=http://host.docker.internal:11434`
 - `BACKOFFICE_URL=http://backoffice:5000` (for the MCP server)
-- `AI_SERVICE_URL=http://ai_service:8000/api/ask` (for the Client Web)
+- `AI_SERVICE_URL=http://ai_service:8000/api/ask` and `AI_TIMEOUT=300` (for the Client Web)
+
+The Backoffice container runs `flask db upgrade` when it starts.
 
 Start order: Product API, then Ollama, then `docker compose up --build`, then `docker compose exec backoffice python seed.py` once.
 
@@ -236,14 +250,15 @@ HBntory/
 ├── frontend/
 │   ├── backoffice/          # Jinja templates, CSS, JS for the Backoffice
 │   ├── client_web/          # Public site (Flask app, templates, static)
-│   └── system_design/       # Shared design tokens and components
+│   └── design-system/       # Shared design tokens and components
 ├── docs/
 │   ├── architecture.md
-│   ├── architecture.mmd
 │   ├── api_contract.md
 │   ├── decisions.md
-│   └── mvp.md
+│   ├── mvp.md
+│   └── testing.md
 ├── tests/
+│   └── test_backoffice.py
 ├── docker-compose.yml
 ├── .env.example
 ├── requirements.txt
