@@ -68,6 +68,38 @@ TC-12: Give me details about product XYZ-999.
 
 TC-13: What is the battery life of HB-LAP-1001?
 
+## Task 4 - MCP Manual Tests
+
+The MCP tools were tested directly through an MCP client
+over STDIO.
+
+| ID | Test Scenario | Actual Result | Status |
+|---|---|---|---|
+| MCP-01 | Product listing | Product list retrieved successfully | PASS |
+| MCP-02 | Product detail lookup | HB-LAP-1001 details retrieved successfully | PASS |
+| MCP-03 | Invalid product identifier | Product not found (HTTP 404) | PASS |
+| MCP-04 | Product API failure | Product API is unavailable | PASS |
+
+The API failure was simulated using an unreachable
+Product API URL without stopping the actual service.
+
+## Task 5 - Additional AI Tests
+
+| ID | Test Scenario | Actual Result | Status |
+|---|---|---|---|
+| AI-01 | Shopping list across multiple branches | Recommended 10 units from Malqa and 5 from Olaya, matching available stock | PASS |
+| AI-02 | Out-of-scope question | Rejected the question and clarified the supported scope | PASS |
+
+### Test Queries
+
+AI-01: I need 15 units of HB-LAP-1001. Which branches
+should I visit and how many units should I buy from each branch?
+
+AI-02: What is the capital of France?
+
+These six additional tests are separate from the
+13 critical scenarios required by Task 7.
+
 ## Summary
 
 - Passed: 13
@@ -75,3 +107,12 @@ TC-13: What is the battery life of HB-LAP-1001?
 - Success rate: 100%
 
 All 13 critical scenarios passed under the tested conditions.
+
+## Overall Test Results
+
+- Task 7 critical scenarios: 13/13 passed.
+- Task 4 MCP manual tests: 4/4 passed.
+- Task 5 additional AI tests: 2/2 passed.
+- Total: 19/19 passed.
+- Failed: 0.
+- Success rate: 100% under the tested conditions.
