@@ -454,10 +454,11 @@ HBntory/
       <a href="https://github.com/renadfb88"><img src="https://github.com/renadfb88.png" width="90" alt=""><br><b>Renad</b></a>
     </td>
     <td align="center">
-      <a href="https://github.com/aljoud02"><img src="https://github.com/aljoud02.png" width="90" alt=""><br><b>Aljoud</b></a>
+      <a href="https://github.com/aljoud02"><img src="https://github.com/aljoud02.png" width="90" alt=""><br><b>Joud</b></a>
     </td>
     <td align="center">
       <b>Lujain Alsultan</b>
+       <a href="https://github.com/aljoud02"><img src="https://github.com/aljoud02.png" width="90" alt=""><br><b>Lujain</b></a>
     </td>
   </tr>
 </table>
