@@ -6,6 +6,20 @@
 - Manual tests: 5
 - Total scenarios: 13
 
+## How to Run the Tests
+
+From the project root, activate the virtual environment
+and install the required dependencies:
+
+```bash
+source .venv/bin/activate
+pip install -r requirements.txt
+python tests/test_backoffice.py
+```
+
+The automated tests use an isolated in-memory SQLite database
+and do not modify the application's database.
+
 ## Automated Tests
 
 Framework: Python unittest
