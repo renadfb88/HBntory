@@ -32,6 +32,7 @@ Inventory system for a store with several branches, with an AI assistant that an
 
 - [About](#about)
 - [Features](#features)
+- [Optional features](#optional-features)
 - [Architecture](#architecture)
 - [Tech stack](#tech-stack)
 - [Running with Docker](#running-with-docker)
@@ -40,9 +41,11 @@ Inventory system for a store with several branches, with an AI assistant that an
 - [How to use it](#how-to-use-it)
 - [API](#api)
 - [Database](#database)
+- [Testing](#testing)
 - [Technical decisions](#technical-decisions)
 - [Project structure](#project-structure)
 - [Known limitations](#known-limitations)
+- [Future work](#future-work)
 - [Team](#team)
 
 ## About
@@ -72,7 +75,7 @@ Product data (name, description, price, brand, supplier, category) comes from th
 - Runs locally with Ollama and the Qwen3 4B model.
 - Gets products and stock through our MCP server.
 - Can answer about a product, where it's available, what a branch has, and which branch can cover a shopping list with quantities.
-- It only answers from the data it gets back. If a product or branch doesn't exist, or a service is down, it says that instead of making something up.
+- It's told to answer only from the data the tools return, and to say so when a product or branch doesn't exist or a service is down. It's a small local model, so an answer can still be incomplete or wrong sometimes.
 - Questions outside the store are refused.
 
 **Customer website**
@@ -80,6 +83,18 @@ Product data (name, description, price, brand, supplier, category) comes from th
 - Pages: home, Ask, Branches, About.
 - Loading state, error messages and suggested questions.
 - Light and dark mode, using our shared design system.
+
+## Optional features
+
+These go beyond what the project asks for:
+
+- Stock movement history for each branch
+- Activity log of admin and stock actions
+- Low stock alerts (5 units or less)
+- Shopping lists with quantities, where the assistant can split the order across more than one branch
+- Branches page on the customer website
+- Light and dark mode with a shared design system
+- Docker Compose setup for our three services
 
 ## Architecture
 
@@ -197,6 +212,8 @@ After that, log in as `admin` and add a store manager for each branch.
 
 ## Running without Docker
 
+Set it up once from the project root:
+
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
@@ -204,20 +221,27 @@ pip install -r requirements.txt
 cp .env.example .env   # then fill it in
 ```
 
-Keep the Product API and Ollama running, and start each service in a separate terminal:
+The apps don't read `.env` on their own, so you have to load it into the terminal. Keep the Product API and Ollama running, then open a **new terminal for each service** and run these two lines first in every one of them, from the project root:
 
 ```bash
-# Backoffice (5000)
+source .venv/bin/activate
+set -a; source .env; set +a
+```
+
+Then start the service:
+
+```bash
+# Terminal 1: Backoffice (5000)
 cd backend/backoffice
 flask --app app db upgrade
 python seed.py
 flask --app app run --port 5000
 
-# AI Service (8000)
+# Terminal 2: AI Service (8000)
 cd backend/ai_service
 flask --app app run --port 8000
 
-# Client Web (3000)
+# Terminal 3: Client Web (3000)
 cd frontend/client_web
 python app.py
 ```
@@ -241,7 +265,7 @@ When you use Docker, `docker-compose.yml` already sets the URLs (`host.docker.in
 
 ### Backoffice
 
-Go to http://localhost:5000 and log in.
+Go to http://localhost:5000 and log in. The `admin` password is the one you typed when you ran the seed script. Store managers log in with the username and password the admin gave them.
 
 | admin | store manager |
 |---|---|
@@ -256,15 +280,15 @@ Go to http://localhost:5000 and log in.
 
 Go to http://localhost:3000, open **Ask**, write your question and press **Send**.
 
-Some questions you can try:
+Some questions you can try. Each question is handled on its own, so name the product or its SKU every time:
 
 | Type | Example |
 |---|---|
-| Product details | What is HB-LAP-1001? |
-| Where it's available | Which branches have this laptop? |
-| What a branch has | What's in stock in Olaya District? |
-| Shopping list | I need 2 laptops and a monitor, which branch has them? |
-| Product we don't have | Do you sell gaming consoles? |
+| Product details | Give me details about product HB-LAP-1001. |
+| Where it's available | Which branches have HB-LAP-1001 in stock? |
+| What a branch has | What products are available in Malqa District? |
+| Shopping list | I need 15 units of HB-LAP-1001. Which branches should I visit? |
+| Product we don't have | Give me details about product XYZ-999. |
 | Branch that doesn't exist | What's in the Jeddah branch? |
 
 ## API
@@ -272,24 +296,37 @@ Some questions you can try:
 The full contract is in [docs/api_contract.md](docs/api_contract.md).
 
 <details>
-<summary><b>Backoffice routes</b></summary>
+<summary><b>Backoffice pages (HTML)</b></summary>
+
+| Path | Who |
+|---|---|
+| `/auth/login`, `/auth/logout` | Anyone / logged in |
+| `/users`, `/users/new`, `/users/<id>` | Admin |
+| `/branches`, `/activity`, `/overview` | Admin |
+| `/dashboard`, `/stock`, `/stock/update`, `/stock/<product_id>` | Store manager |
+| `/history`, `/alerts` | Store manager |
+
+</details>
+
+<details>
+<summary><b>Backoffice JSON API</b></summary>
 
 | Method | Endpoint | Who |
 |---|---|---|
-| GET, POST | `/auth/login` | Anyone |
-| POST | `/auth/logout` | Logged in |
-| GET, POST | `/users` | Admin |
-| GET | `/users/<id>` | Admin |
-| POST | `/users/<id>/edit/` | Admin |
-| POST | `/users/<id>/delete/` | Admin |
-| GET | `/branches` | Admin |
-| GET | `/activity` | Admin |
-| GET | `/stock` | Store manager |
-| GET | `/stock/<product_id>` | Store manager |
-| POST | `/stock/add` | Store manager |
-| POST | `/stock/remove` | Store manager |
-| GET | `/stock/movements` | Store manager |
-| GET | `/products`, `/products/<product_id>` | Store manager |
+| GET | `/api/users` | Admin |
+| POST | `/api/users` | Admin |
+| GET | `/api/users/<id>` | Admin |
+| POST | `/api/users/<id>/edit/` | Admin |
+| POST | `/api/users/<id>/password` | Admin |
+| POST | `/api/users/<id>/delete/` | Admin |
+| GET | `/api/branches` | Admin |
+| GET | `/api/activity` | Admin |
+| GET | `/api/stock` | Store manager |
+| GET | `/api/stock/<product_id>` | Store manager |
+| POST | `/api/stock/add` | Store manager |
+| POST | `/api/stock/remove` | Store manager |
+| GET | `/api/stock/movements` | Store manager |
+| GET | `/api/products`, `/api/products/<product_id>` | Store manager |
 
 </details>
 
@@ -329,7 +366,7 @@ Content-Type: application/json
 | `get_product` | One product by SKU |
 | `search_products` | Products that match a search |
 | `get_product_stock` | How many units of a product each branch has |
-| `get_branch_stock` | Products in stock in one branch |
+| `get_branch_stock` | Products in stock in one branch (by name or ID), with the product name and quantity |
 
 If a product isn't found, or the API times out or is down, the tool returns an error message so the agent can tell the customer.
 
@@ -341,14 +378,16 @@ Models are in `backend/backoffice/models.py` and the migrations are in `backend/
 
 ```mermaid
 erDiagram
-    BRANCH ||--o{ USER : "has"
+    BRANCH |o--o{ USER : "has"
     BRANCH ||--o{ STOCK : "holds"
-    BRANCH ||--o{ ACTIVITY_LOG : "records"
+    BRANCH |o--o{ ACTIVITY_LOG : "records"
 
     BRANCH {
         int id PK
         string name UK
         string location
+        datetime created_at
+        datetime updated_at
     }
     USER {
         int id PK
@@ -357,22 +396,32 @@ erDiagram
         int branchID FK
         string role
         bool is_deleted
+        datetime created_at
+        datetime updated_at
     }
     STOCK {
         int id PK
         string product_id
         int branch_id FK
         int quantity
+        datetime created_at
+        datetime updated_at
     }
     ACTIVITY_LOG {
         int id PK
         string username
+        string role
         string action
+        string detail
+        int branch_id FK
         string product_id
         int quantity
         int quantity_after
+        datetime created_at
     }
 ```
+
+A user's branch is optional in the table because the admin has no branch, but every store manager must have one. An activity log row can also have no branch, for admin actions like creating a user.
 
 We also put these rules in the database as constraints:
 
@@ -380,6 +429,22 @@ We also put these rules in the database as constraints:
 - the admin has no branch, a store manager must have one
 - only the user called `admin` can have the admin role
 - one stock row for each product in each branch, and `quantity >= 0`
+
+## Testing
+
+We test the 13 critical scenarios from the project. 8 are automated with `unittest` (stock and permission rules) and 5 are manual tests of the AI through Docker Compose. All 13 passed. The results and the questions we used are in [docs/testing.md](docs/testing.md).
+
+Run the automated tests from the project root:
+
+```bash
+source .venv/bin/activate
+pip install -r requirements.txt
+python tests/test_backoffice.py
+```
+
+They use an in-memory SQLite database, so they don't touch your real data.
+
+The MCP tools were also tested by hand over stdio (product list, product details, unknown product, Product API down). Those results are in [docs/testing.md](docs/testing.md) too.
 
 ## Technical decisions
 
@@ -427,7 +492,10 @@ HBntory/
 ├── docs/
 │   ├── api_contract.md
 │   ├── decisions.md
-│   └── mvp.md
+│   ├── mvp.md
+│   └── testing.md
+├── tests/
+│   └── test_backoffice.py
 ├── docker-compose.yml
 ├── requirements.txt
 ├── .env.example
@@ -440,8 +508,15 @@ HBntory/
 - The model runs on your own machine, so answers can be slow on a weak laptop.
 - The answer shows up all at once, it isn't streamed.
 - The assistant doesn't remember earlier questions.
+- The stock tools only return products with quantity above zero. So for a branch with no stock and a branch that doesn't exist, the tool returns the same empty list, and the assistant can't always tell the two apart.
 - No SSL (the project doesn't require it).
 - Branches come from the seed script. There's no page to add or edit them.
+
+## Future work
+
+- Stream the AI answer so it shows up while it's being written
+- Let the assistant remember earlier questions in the same chat
+- Move from SQLite to PostgreSQL for more users at the same time
 
 ## Team
 
@@ -454,11 +529,10 @@ HBntory/
       <a href="https://github.com/renadfb88"><img src="https://github.com/renadfb88.png" width="90" alt=""><br><b>Renad</b></a>
     </td>
     <td align="center">
-      <a href="https://github.com/aljoud02"><img src="https://github.com/aljoud02.png" width="90" alt=""><br><b>Joud</b></a>
+      <a href="https://github.com/aljoud02"><img src="https://github.com/aljoud02.png" width="90" alt=""><br><b>Aljoud</b></a>
     </td>
     <td align="center">
-      <b>Lujain Alsultan</b>
-       <a href="https://github.com/aljoud02"><img src="https://github.com/aljoud02.png" width="90" alt=""><br><b>Lujain</b></a>
+      <a href="https://github.com/lujainabdulmohsen"><img src="https://github.com/lujainabdulmohsen.png" width="90" alt=""><br><b>Lujain Alsultan</b></a>
     </td>
   </tr>
 </table>

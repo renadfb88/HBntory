@@ -1,0 +1,30 @@
+flowchart LR
+    Customer(["Customer browser"])
+    Staff(["Staff browser"])
+
+    subgraph Public["Public"]
+        Client["Client Web<br/>Flask + Jinja + JS<br/>:3000"]
+    end
+
+    subgraph AIBox["AI Query Service container"]
+        AIS["AI Query Service<br/>Flask, POST /api/ask<br/>:8000"]
+        MCP["Product MCP Server<br/>FastMCP over stdio<br/>5 read-only tools"]
+    end
+
+    subgraph Internal["Internal"]
+        BO["Backoffice<br/>Flask + SQLAlchemy<br/>Jinja pages + /api JSON<br/>:5000"]
+        DB[("SQLite<br/>user, branch,<br/>stock, activity_log")]
+    end
+
+    PAPI["Official Product API<br/>Docker container<br/>:5001"]
+    LLM["Ollama (local LLM)<br/>qwen3:4b<br/>:11434"]
+
+    Customer -- "HTTP pages" --> Client
+    Client -- "REST POST /api/ask (JSON)" --> AIS
+    AIS -- "HTTP /api/chat with tools" --> LLM
+    AIS -- "MCP tool calls (stdio)" --> MCP
+    MCP -- "REST GET /api/v1/products..." --> PAPI
+    MCP -- "REST GET /internal/stock<br/>Bearer service token" --> BO
+    Staff -- "HTML pages + fetch /api/*<br/>session cookie + CSRF" --> BO
+    BO -- "SQLAlchemy" --> DB
+    BO -- "REST GET (validate SKU, product details)" --> PAPI
