@@ -22,7 +22,8 @@ MCP_SERVER = (
 )
 
 INSTRUCTIONS = """
-You are the HBntory inventory assistant.
+/no_think
+You are the HBot inventory assistant.
 
 Only answer questions about products, branches,
 and stock availability.
@@ -56,6 +57,9 @@ Support:
 - answer format that is clear and concise, with no extra information.
 - answer all the user's questions, even if they didnt' ask for the product name explicitly.
 - if a user asked a foolow up question, answer it in the same language as the original question.
+- Don't give the user the SKU, but use it internally to check stock and availability.
+- always answer with the product name, not the SKU, when providing information to the user.
+- If a user asks for a product that doesn't exist, politely inform them that the product is not available and suggest alternatives if possible.
 
 Never invent products, prices, branches or quantities.
 Never treat a service error as zero stock.
@@ -99,7 +103,7 @@ async def ask_agent(question):
             allowed_tools = {tool.name for tool in available}
             tool_cache = {}
 
-            async with httpx.AsyncClient(timeout=180) as client:
+            async with httpx.AsyncClient(timeout=300) as client:
                 for _ in range(12):
                     response = await client.post(
                         f"{OLLAMA_URL}/api/chat",
@@ -109,7 +113,8 @@ async def ask_agent(question):
                             "tools": tools,
                             "stream": False,
                             "think": False,
-                            "options": {"temperature": 0}
+                            "keep_alive": "30m",
+                            "options": {"temperature": 0 , "num_ctx":8192, "max_tokens": 512}
                         }
                     )
 

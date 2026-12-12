@@ -30,16 +30,26 @@ def fetch_products(path, params=None):
 
     except httpx.HTTPError:
         raise RuntimeError("Product API is unavailable")
+    
 
+
+KEEP = ("sku", "name", "category", "brand", "unit_price", "currency")
+
+def slim(data):
+    items = data.get("results", []) if isinstance(data, dict) else data
+    return {"results": [{k: p.get(k) for k in KEEP} for p in items]}
 
 @mcp.tool()
 def list_products() -> dict:
-    """List products from the external product catalog."""
-    return fetch_products(
-        "/api/v1/products",
-        params={"limit": 100}
-    )
 
+    """List products from the external product catalog."""
+    return slim(fetch_products(
+        "/api/v1/products",
+        params={"limit": 100})
+        )
+
+      
+    
 
 @mcp.tool()
 def get_product(product_id: str) -> dict:
