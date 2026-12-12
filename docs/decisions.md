@@ -98,6 +98,14 @@ Decision: A single ActivityLog database table.
 Reason: Support stock history and administrative
 activity tracking without duplicating records.
 
+## 15. Product Name Resolution
+
+Decision: Resolve product names in the MCP Server using external SKUs.
+
+Reason: Improve branch stock responses by matching product names
+programmatically instead of relying entirely on the AI model.
+Product details remain stored only in the external Product API.
+
 ## Technical Trade-offs
 
 - Flask over Django: Less setup and complexity for the project scope.
@@ -106,6 +114,10 @@ activity tracking without duplicating records.
 - Sessions over JWT: Simpler authentication for the server-rendered Backoffice.
 - Ollama over cloud AI APIs: Local inference without API costs, with hardware and performance limitations.
 - Single AI agent over multiple agents: Reduced implementation complexity.
+
+- MCP over STDIO instead of HTTP: Simpler local communication without a separate network endpoint, but requires managing a local MCP subprocess.
+
+- Internal Stock API over direct database access: Preserves service separation and provides controlled, read-only stock access, but introduces an additional HTTP dependency.
 
 ## Password Hashing and Verification
 
