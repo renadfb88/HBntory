@@ -62,7 +62,8 @@ All endpoints require admin authorization.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| GET | /api/users | List users |
+| GET | /api/users | List active users |
+| GET | /api/users/{id} | Retrieve an active user |
 | POST | /api/users | Create a common user |
 | POST | /api/users/{id}/edit/ | Update user information or branch |
 | POST | /api/users/{id}/password | Change user password |
@@ -84,8 +85,10 @@ JSON fields:
 
 | Field | Type | Required |
 |---|---|---|
-| username | String | Yes |
-| branchID | Integer | Yes |
+| username | String | No |
+| branchID | Integer | No |
+
+Supports partial updates.
 
 #### POST /api/users/{id}/password
 
@@ -112,7 +115,8 @@ Sets is_deleted to true without removing the database record.
 - Additional admin accounts cannot be created.
 - Existing stock records remain unchanged after user deletion.
 - Successful user operations return JSON responses.
-- Invalid branch IDs return 404.
+- Invalid branch ID values return 400.
+- Nonexistent branches return 404.
 - Duplicate usernames return 409.
 - Invalid request fields return 400.
 - Passwords must be non-empty.
@@ -120,6 +124,10 @@ Sets is_deleted to true without removing the database record.
   or converted into a common user.
 
 ### Branches
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | /api/branches | Admin | List existing branches |
 
 Branch information is retrieved from the database
 when rendering user creation and modification forms.
@@ -164,7 +172,8 @@ JSON fields:
 
 - The interface displays the user's assigned branch.
 - Requested quantities must be positive integers.
-- Product IDs must exist in the external Product API.
+- Product IDs are validated against the external Product API when adding stock.
+- Stock removal uses existing stock records in the assigned branch.
 - The branch is determined from the authenticated user.
 - Users cannot specify or manage another branch.
 - Each branch and product pair has at most one stock record.
@@ -179,6 +188,11 @@ JSON fields:
 - Successful stock updates return JSON responses.
 
 ### Product Integration
+
+| Method | Endpoint | Access | Description |
+|---|---|---|---|
+| GET | /api/products | Store manager | List or search products |
+| GET | /api/products/{product_id} | Store manager | Retrieve product details |
 
 The Backoffice retrieves product information from
 the external Product API using HTTP GET requests.
@@ -264,7 +278,17 @@ Product API and the Internal Stock API.
 - Unknown products and connection failures must return
   clear error information.
 
-Product response fields follow the external Product API.
+Product details follow the external Product API.
+
+The list_products tool requests up to 100 products and returns
+selected fields: sku, name, category, brand, unit_price, and currency.
+
+When a specific branch is requested, get_branch_stock enriches
+available stock records with product_name by matching external
+product SKUs. Product names are not stored in the local database.
+
+A product name may be unavailable if its SKU is not included
+in the retrieved product list.
 
 ## 6. AI Query Service
 
@@ -342,6 +366,8 @@ to authorized internal services.
 - Deleted users cannot access protected routes.
 - Passwords must never be stored as plain text.
 - State-changing HTML forms must use CSRF protection.
+- Backoffice JSON requests that modify data send the CSRF token
+  through the X-CSRFToken header.
 - Session cookies must use HttpOnly and SameSite protection.
 - The session must be cleared on logout.
 
@@ -350,6 +376,8 @@ to authorized internal services.
 | Status Code | Description |
 |---|---|
 | 200 | Successful request |
+| 201 | Resource created |
+| 302 | Redirect to another page |
 | 303 | Redirect after form submission |
 | 400 | Malformed request |
 | 401 | Invalid or missing authentication |
@@ -358,9 +386,10 @@ to authorized internal services.
 | 409 | Duplicate username or insufficient stock |
 | 422 | Invalid input |
 | 500 | Internal server error |
+| 502 | Invalid upstream service response |
 | 503 | External service unavailable |
 
-Backoffice errors are displayed through HTML responses
+Backoffice page errors are displayed through HTML responses
 with the appropriate HTTP status code.
 
 Backoffice APIs use the following JSON structure:
@@ -388,18 +417,60 @@ AI Query Service errors use the following JSON structure:
 
 | Error Code | HTTP Status |
 |---|---|
-| BAD_REQUEST | 400 |
-| UNAUTHORIZED | 401 |
-| FORBIDDEN | 403 |
-| NOT_FOUND | 404 |
 | VALIDATION_ERROR | 422 |
-| INTERNAL_ERROR | 500 |
 | SERVICE_UNAVAILABLE | 503 |
 
 Error responses must not expose passwords, tokens,
 or sensitive internal information.
 
-## Stock History and Activity Log
+## 9. Client Web Interface API
+
+### POST /api/ask
+
+Service port: 3000.
+
+Access: Public.
+
+Content-Type: application/json
+
+Request:
+
+```json
+{
+  "question": "Which branch has product X?"
+}
+```
+
+Response (200):
+
+```json
+{
+  "status": "answered",
+  "answer": "Product X is available in Branch A.",
+  "products": [],
+  "suggestions": [],
+  "sources": []
+}
+```
+
+#### Rules
+
+- The Client Web forwards questions to the AI Query Service.
+- Questions are trimmed and limited to the first 300 characters.
+- The browser communicates with the Client Web endpoint rather
+  than calling the AI Query Service directly.
+- The response contains status, answer, products, suggestions,
+  and sources.
+- Product and source arrays are currently empty.
+
+| Status | HTTP Status | Description |
+|---|---|---|
+| answered | 200 | Answer received |
+| not_found | 200 | Answer matches a not-found phrase |
+| error | 400 | Empty question or upstream validation error |
+| unavailable | 503 | AI service failure or empty response |
+
+## 10. Stock History and Activity Log
 
 ### GET /api/stock/movements
 
