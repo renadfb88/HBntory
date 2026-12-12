@@ -115,6 +115,13 @@ def get_branch_stock(
             if stock["branch_name"].casefold() == name
         ]
 
+    if stocks and (branch_name is not None or branch_id is not None):
+        products = list_products()["results"]
+        names = {p["sku"]: p["name"] for p in products}
+
+        for stock in stocks:
+            stock["product_name"] = names.get(stock["product_id"])
+
     return stocks
 
 
